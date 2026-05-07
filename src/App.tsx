@@ -11,6 +11,7 @@ import {
   Award,
   Loader2,
   Sparkles,
+  AlertCircle,
   LogIn,
   LogOut
 } from "lucide-react";
@@ -109,15 +110,26 @@ export default function App() {
   const [submissionError, setSubmissionError] = useState<string | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [isAuthReady, setIsAuthReady] = useState(false);
+  const [initError, setInitError] = useState<string | null>(null);
   const reportRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    const timeout = setTimeout(() => {
+      if (!isAuthReady) {
+        setInitError("Initialization is taking longer than expected. Please check your Firebase configuration and internet connection.");
+      }
+    }, 10000);
+
     const unsubscribe = onAuthStateChanged(auth, (u) => {
       setUser(u);
       setIsAuthReady(true);
       if (u && u.email) {
         setFormData(prev => ({ ...prev, email: u.email || "", parentName: u.displayName || "" }));
       }
+    }, (error) => {
+      console.error("Auth initialization error:", error);
+      setInitError(`Firebase Auth failed to initialize: ${error.message}`);
+      setIsAuthReady(true); // Stop loading so error can show
     });
 
     // Test Firestore Connection
@@ -125,22 +137,34 @@ export default function App() {
       try {
         await getDocFromServer(doc(db, 'test', 'connection'));
       } catch (error) {
-        if(error instanceof Error && error.message.includes('the client is offline')) {
-          console.error("Please check your Firebase configuration.");
-        }
+        console.error("Firestore connectivity test failed:", error);
       }
     };
     testConnection();
 
-    return () => unsubscribe();
+    return () => {
+      unsubscribe();
+      clearTimeout(timeout);
+    };
   }, []);
 
   const login = async () => {
+    setIsSubmitting(true);
+    setSubmissionError(null);
     try {
       const provider = new GoogleAuthProvider();
       await signInWithPopup(auth, provider);
-    } catch (error) {
+    } catch (error: any) {
       console.error("Login failed:", error);
+      if (error.code === 'auth/popup-blocked') {
+        setSubmissionError("Login popup was blocked. Please enable popups for this site.");
+      } else if (error.code === 'auth/unauthorized-domain') {
+        setSubmissionError("This domain is not authorized for login in Firebase Console. Please add your domain to Authorized Domains.");
+      } else {
+        setSubmissionError(`Login failed: ${error.message}`);
+      }
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -311,14 +335,6 @@ export default function App() {
 
   if (!isAuthReady) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
-        <Loader2 className="w-10 h-10 text-indigo-600 animate-spin" />
-      </div>
-    );
-  }
-
-  if (!isAuthReady) {
-    return (
       <div className="min-h-screen bg-[#f8fafc] flex flex-col items-center justify-center p-4">
         <motion.div 
           initial={{ opacity: 0, scale: 0.9 }}
@@ -333,6 +349,22 @@ export default function App() {
             <h2 className="text-xl font-black text-slate-900 tracking-tight">Initializing Smartroots</h2>
             <p className="text-slate-400 text-[10px] font-black mt-1 uppercase tracking-[0.2em]">Discovery Engine Booting</p>
           </div>
+          
+          {initError && (
+             <motion.div 
+               initial={{ opacity: 0, y: 10 }}
+               animate={{ opacity: 1, y: 0 }}
+               className="max-w-md p-4 bg-red-50 border border-red-100 rounded-2xl text-center"
+             >
+               <p className="text-red-600 text-sm font-medium">{initError}</p>
+               <button 
+                 onClick={() => window.location.reload()}
+                 className="mt-3 text-xs font-bold text-red-700 underline uppercase tracking-widest"
+               >
+                 Retry Connection
+               </button>
+             </motion.div>
+          )}
         </motion.div>
       </div>
     );
@@ -370,6 +402,22 @@ export default function App() {
       </div>
 
       <div className="w-full max-w-2xl px-2">
+        {submissionError && (
+          <motion.div 
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="mb-6 p-4 bg-red-50 border border-red-100 rounded-2xl flex items-center gap-3"
+          >
+            <div className="w-8 h-8 rounded-full bg-red-100 flex items-center justify-center flex-shrink-0">
+              <AlertCircle className="w-4 h-4 text-red-600" />
+            </div>
+            <p className="text-red-700 text-sm font-bold">{submissionError}</p>
+            <button onClick={() => setSubmissionError(null)} className="ml-auto text-red-400 hover:text-red-600">
+               <Loader2 className="w-4 h-4 rotate-45" />
+            </button>
+          </motion.div>
+        )}
+
         {/* Progress Bar */}
         {step !== "welcome" && step !== "result" && (
           <div className="mb-8 md:mb-12 bg-white p-4 md:p-6 rounded-2xl md:rounded-3xl shadow-sm border border-slate-100">

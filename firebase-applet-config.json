@@ -1,10 +1,10 @@
 {
-  "projectId": "gen-lang-client-0581264890",
-  "appId": "1:333404853175:web:3b02f3f82f26f700ea8e32",
-  "apiKey": "AIzaSyD9NdAX2hdABtmBGHzitgpACVcn9-K9zZE",
-  "authDomain": "gen-lang-client-0581264890.firebaseapp.com",
-  "firestoreDatabaseId": "ai-studio-c58afeaf-41f3-421b-a520-1c70d4b64766",
-  "storageBucket": "gen-lang-client-0581264890.firebasestorage.app",
-  "messagingSenderId": "333404853175",
-  "measurementId": ""
+  "projectId": "smartroots-discovery",
+  "appId": "1:198517104498:web:bbcfd3f467e2d7dfbd87eb",
+  "apiKey": "AIzaSyBEVv8UGgWetXAFfZPbqjjhixngSRiAeqs",
+  "authDomain": "smartroots-discovery.firebaseapp.com",
+  "firestoreDatabaseId": "(default)",
+  "storageBucket": "smartroots-discovery.firebasestorage.app",
+  "messagingSenderId": "198517104498",
+  "measurementId": "G-QJKXYBNJTS"
 }
