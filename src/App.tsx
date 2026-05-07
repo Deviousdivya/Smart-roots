@@ -317,6 +317,27 @@ export default function App() {
     );
   }
 
+  if (!isAuthReady) {
+    return (
+      <div className="min-h-screen bg-[#f8fafc] flex flex-col items-center justify-center p-4">
+        <motion.div 
+          initial={{ opacity: 0, scale: 0.9 }}
+          animate={{ opacity: 1, scale: 1 }}
+          className="flex flex-col items-center gap-6"
+        >
+          <div className="w-16 h-16 bg-white rounded-[1.5rem] shadow-2xl flex items-center justify-center relative border border-slate-100">
+            <div className="absolute inset-x-[-4px] inset-y-[-4px] rounded-[1.7rem] border-2 border-primary/20 border-t-primary animate-spin" />
+            <Sparkles className="w-8 h-8 text-primary" />
+          </div>
+          <div className="text-center">
+            <h2 className="text-xl font-black text-slate-900 tracking-tight">Initializing Smartroots</h2>
+            <p className="text-slate-400 text-[10px] font-black mt-1 uppercase tracking-[0.2em]">Discovery Engine Booting</p>
+          </div>
+        </motion.div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen flex flex-col items-center py-8 px-4 md:py-16">
       {/* Header / Auth */}
@@ -713,7 +734,8 @@ export default function App() {
                         initial={{ opacity: 0, scale: 0.8 }}
                         animate={{ opacity: 1, scale: 1 }}
                         transition={{ delay: stat.delay }}
-                        className="p-4 md:p-6 rounded-2xl md:rounded-3xl bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.05)] text-center transition-all duration-300"
+                        whileHover={{ scale: 1.05, y: -5 }}
+                        className="p-4 md:p-6 rounded-2xl md:rounded-3xl bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.05)] text-center transition-all duration-300 cursor-default hover:bg-[rgba(255,255,255,0.1)] hover:border-[rgba(255,255,255,0.1)]"
                       >
                         <stat.icon className={`w-5 h-5 md:w-6 md:h-6 mx-auto mb-3 md:mb-4 ${stat.color} opacity-80`} />
                         <p className="text-[8px] md:text-[10px] text-[rgba(255,255,255,0.3)] font-black uppercase tracking-widest mb-1 md:mb-2">{stat.label}</p>
