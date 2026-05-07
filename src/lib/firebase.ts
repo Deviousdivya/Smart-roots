@@ -16,6 +16,10 @@ const firebaseConfig = {
 
 const databaseId = import.meta.env.VITE_FIREBASE_DATABASE_ID || firebaseConfigLocal.firestoreDatabaseId;
 
+if (!firebaseConfig.apiKey && import.meta.env.PROD) {
+  console.warn("Firebase configuration is missing in production environment. If you see this in Vercel, please check your Environment Variables.");
+}
+
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app, databaseId);
 export const auth = getAuth(app);
