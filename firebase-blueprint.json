@@ -1,0 +1,30 @@
+{
+  "entities": {
+    "Response": {
+      "title": "User Response",
+      "description": "Assessment data and contact info from parents.",
+      "type": "object",
+      "properties": {
+        "parentName": { "type": "string" },
+        "email": { "type": "string" },
+        "childName": { "type": "string" },
+        "grade": { "type": "string" },
+        "mathLevel": { "type": "number" },
+        "scienceLevel": { "type": "number" },
+        "languageLevel": { "type": "number" },
+        "focusAbility": { "type": "number" },
+        "curiosity": { "type": "number" },
+        "socialSkills": { "type": "number" },
+        "recommendation": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["parentName", "email", "childName", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/responses/{responseId}": {
+      "schema": "Response",
+      "description": "Collection of parent assessment responses."
+    }
+  }
+}

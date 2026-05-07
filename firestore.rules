@@ -1,0 +1,63 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidResponse(data) {
+      return data.keys().hasAll(['parentName', 'email', 'childName', 'grade', 'mathLevel', 'scienceLevel', 'languageLevel', 'focusAbility', 'curiosity', 'socialSkills', 'recommendation', 'createdAt'])
+        && data.keys().size() == 12
+        && data.parentName is string && data.parentName.size() >= 2 && data.parentName.size() <= 100
+        && data.email is string && data.email.size() <= 100
+        && data.childName is string && data.childName.size() >= 2 && data.childName.size() <= 100
+        && data.grade is string
+        && data.mathLevel is int && data.mathLevel >= 1 && data.mathLevel <= 5
+        && data.scienceLevel is int && data.scienceLevel >= 1 && data.scienceLevel <= 5
+        && data.languageLevel is int && data.languageLevel >= 1 && data.languageLevel <= 5
+        && data.focusAbility is int && data.focusAbility >= 1 && data.focusAbility <= 5
+        && data.curiosity is int && data.curiosity >= 1 && data.curiosity <= 5
+        && data.socialSkills is int && data.socialSkills >= 1 && data.socialSkills <= 5
+        && data.recommendation is string
+        && data.createdAt == request.time;
+    }
+
+    // --- Collection Rules ---
+    match /responses/{responseId} {
+      // 3. Path Variable Hardening
+      // allow get: if isValidId(responseId) && (isEmailVerified() && existing().email == request.auth.token.email);
+      // allow list: if isEmailVerified() && resource.data.email == request.auth.token.email;
+      
+      // Allow creation by any signed-in user (best for anti-spam)
+      allow create: if isSignedIn() && isValidResponse(incoming());
+      
+      // Prevent updates (Immutability)
+      allow update: if false;
+      
+      // Allow read if the user owns the response (by matching email)
+      allow read: if isSignedIn() && (resource == null || resource.data.email == request.auth.token.email);
+    }
+  }
+}
