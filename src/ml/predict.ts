@@ -16,11 +16,19 @@ export interface ProgramScore {
   probability: number;
 }
 
+export interface Factor {
+  feature: keyof ChildProfile;
+  label: string;
+  /** Change in the top program's probability if this feature were average. */
+  impact: number;
+}
+
 export interface Prediction {
   program: string;
   probability: number;
   ranking: ProgramScore[];
   confidence: "high" | "moderate" | "low";
+  factors: Factor[];
 }
 
 interface Layer {
@@ -33,6 +41,16 @@ const CLASSES = model.classes as string[];
 const LAYERS = model.layers as Layer[];
 const MEAN = model.scaler.mean;
 const SCALE = model.scaler.scale;
+
+const FEATURE_LABELS: Record<keyof ChildProfile, string> = {
+  mathLevel: "Mathematics",
+  scienceLevel: "Science",
+  languageLevel: "Language",
+  focusAbility: "Focus",
+  curiosity: "Curiosity",
+  socialSkills: "Social skills",
+  gradeNumber: "Grade level",
+};
 
 export function gradeToNumber(grade: string): number {
   const n = parseInt(grade.replace(/\D/g, ""), 10);
@@ -67,18 +85,34 @@ function confidenceBand(p: number, runnerUp: number): Prediction["confidence"] {
   return "low";
 }
 
-/** Predict the best program with a ranked list and a confidence band. */
+/**
+ * Predict the best program, with a ranked list and the features that moved the
+ * answer most. Impact is measured by resetting one feature at a time to the
+ * training average and seeing how much the winning probability falls.
+ */
 export function predict(profile: ChildProfile): Prediction {
   const proba = predictProba(profile);
   const ranking = proba
     .map((probability, i) => ({ program: CLASSES[i], probability }))
     .sort((a, b) => b.probability - a.probability);
 
+  const topIndex = CLASSES.indexOf(ranking[0].program);
+
+  const factors = FEATURES.map((feature, i) => {
+    const neutral = { ...profile, [feature]: MEAN[i] };
+    const impact = proba[topIndex] - predictProba(neutral)[topIndex];
+    return { feature, label: FEATURE_LABELS[feature], impact };
+  })
+    .filter((f) => f.impact > 0.002)
+    .sort((a, b) => b.impact - a.impact)
+    .slice(0, 3);
+
   return {
     program: ranking[0].program,
     probability: ranking[0].probability,
     ranking,
     confidence: confidenceBand(ranking[0].probability, ranking[1].probability),
+    factors,
   };
 }
 
