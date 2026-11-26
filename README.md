@@ -129,3 +129,111 @@ npm test                          # unit tests
 
 ---
 
+## 🚀 Quick Start Guide
+
+### Prerequisites
+- **Node.js 20+** and **npm**
+- A **Firebase** project with Google sign-in and Firestore (Native mode)
+- A free **[Resend](https://resend.com/api-keys)** API key for email reports
+- Python 3.10+ only if you want to retrain the model
+
+### Step 1: Clone and install
+
+```bash
+git clone https://github.com/Deviousdivya/Smart-roots.git
+cd Smart-roots
+npm install
+```
+
+### Step 2: Configure
+
+```bash
+cp .env.example .env     # then fill in your own values
+```
+
+| Name | Required | Description |
+| :--- | :--- | :--- |
+| `VITE_FIREBASE_API_KEY` … `VITE_FIREBASE_APP_ID` | Yes | Web app config from Firebase Project Settings. |
+| `VITE_FIREBASE_DATABASE_ID` | No | Firestore database id (defaults to `(default)`). |
+| `RESEND_API_KEY` | For email | Server-side only. Never prefix it with `VITE_`. |
+
+In Firebase, enable **Google** under Authentication → Sign-in method, add your deployment domain (for example `vercel.app`) to **Authorized domains**, and deploy [`firestore.rules`](firestore.rules).
+
+### Step 3: Run
+
+```bash
+npm run dev          # http://localhost:3000 (Express + Vite, includes /api)
+```
+
+| Script | Purpose |
+| :--- | :--- |
+| `npm run dev` | Dev server with the email API. |
+| `npm run build` | Production build in `dist/`. |
+| `npm test` | Unit tests for the model runtime. |
+| `npm run lint` | Type-check with `tsc`. |
+| `npm run ml:data` / `ml:train` / `ml:check` | Regenerate data, retrain, verify parity. |
+
+---
+
+## ☁️ Deploy on Vercel
+
+1. Import the repository in Vercel (the **Vite** preset is detected).
+2. Add the `VITE_FIREBASE_*` variables and `RESEND_API_KEY` under **Settings → Environment Variables**.
+3. Deploy. [`vercel.json`](vercel.json) routes `/api/*` to the serverless function and everything else to the SPA.
+
+> With Resend's free test sender (`onboarding@resend.dev`) mail can only be delivered to your own Resend account address. Verify a domain to send to parents.
+
+---
+
+## 🔌 API Reference
+
+### `GET /api/health`
+Returns `{ "status": "ok" }`.
+
+### `POST /api/send-report`
+Sends the report email to the parent and a notification to the admin address.
+
+| Field | Description |
+| :--- | :--- |
+| `email` | Parent's address. |
+| `userName` | Parent's name. |
+| `reportData` | HTML fragment with the summary and recommendation. |
+| `adminEmail` | Optional address that receives a notification. |
+
+Responses: `200` on success, `400` if Resend rejects the message, `500` if `RESEND_API_KEY` is missing or delivery fails.
+
+---
+
+## 🛠️ Technology Stack
+
+| Domain | Technologies |
+| :--- | :--- |
+| **Frontend** | React 19, TypeScript, Vite 6, Tailwind CSS 4, Motion, lucide-react |
+| **Machine learning** | scikit-learn (training), plain TypeScript (inference), Node test runner |
+| **Auth and data** | Firebase Auth (Google), Cloud Firestore |
+| **Email** | Resend, through a Vercel serverless function |
+| **Reports** | html2canvas, jsPDF |
+| **Deployment** | Vercel |
+
+---
+
+## 📈 Future Improvements
+
+- Train on **real placement and completion data** once Smartroots has it, and compare against the rubric baseline.
+- **Multi-child profiles** under a single parent dashboard.
+- A **skill radar** chart on the result screen.
+- **Offline-first PWA** for low-connectivity areas.
+
+---
+
+## 🤝 Contributing
+
+Suggestions and bug reports are welcome. Fork the repository, create a feature branch, commit your changes and open a Pull Request.
+
+---
+
+<div align="center">
+
+© Divya Bharat · [GitHub](https://github.com/Deviousdivya) · [LinkedIn](https://www.linkedin.com/in/divya-bharat-348868276)
+
+</div>
