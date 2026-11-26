@@ -776,6 +776,12 @@ export default function App() {
                             </div>
                           </div>
                         )}
+
+                        {getRecommendation().prediction.confidence !== "high" && (
+                          <p className="text-[rgba(255,255,255,0.55)] text-xs md:text-sm font-medium">
+                            Close second: <span className="text-white font-bold">{getRecommendation().prediction.ranking[1].program}</span> ({Math.round(getRecommendation().prediction.ranking[1].probability * 100)}%). Your child's profile fits more than one path.
+                          </p>
+                        )}
                       </div>
                     </div>
                   </motion.div>
