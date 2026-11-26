@@ -276,6 +276,7 @@ export default function App() {
               <p style="color: #ec4899; margin: 0 0 5px 0; font-size: 12px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.1em;">Optimal Match</p>
               <h4 style="color: #0f172a; margin: 0 0 10px 0; font-size: 22px; font-weight: 800;">${rec.title}</h4>
               <p style="margin: 0; color: #475569; line-height: 1.5; font-size: 16px;">${rec.description}</p>
+              <p style="margin: 12px 0 0 0; color: #64748b; font-size: 13px;">Match strength: <strong>${Math.round(rec.prediction.probability * 100)}%</strong></p>
             </div>
           `
         }),
