@@ -1,0 +1,17 @@
+{
+  "chosen": "logistic_regression",
+  "trainRows": 24000,
+  "testRows": 6000,
+  "testAccuracy": 0.8275,
+  "testLogLoss": 0.4092,
+  "rubricCeilingAccuracy": 0.827,
+  "referenceGradientBoostingAccuracy": 0.822,
+  "shareConfidentAt70": 0.741,
+  "accuracyWhenConfidentAt70": 0.9247,
+  "cvLogLoss": {
+    "logistic_regression": 0.4087,
+    "gradient_boosting": 0.4213,
+    "mlp_16": 0.412
+  },
+  "dataIsSynthetic": true
+}
