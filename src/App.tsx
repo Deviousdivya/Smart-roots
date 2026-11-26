@@ -18,6 +18,8 @@ import {
 import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
 import { db, auth } from "./lib/firebase";
+import { predict, gradeToNumber } from "./ml/predict";
+import { PROGRAMS } from "./ml/programs";
 import { 
   collection, 
   addDoc, 
