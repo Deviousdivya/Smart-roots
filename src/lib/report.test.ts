@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildReport, escapeHtml, parsePayload } from "../../api/_report.ts";
+import { PROGRAMS, TRAITS as API_TRAITS, buildReport, escapeHtml, parsePayload } from "../../api/index.ts";
+import { PROGRAM_CATALOG } from "../data/programCatalog.ts";
+import { TRAIT_IDS, TRAITS } from "../data/traits.ts";
 
 const valid = {
   email: "parent@example.com",
@@ -48,4 +50,14 @@ test("report names the program and match strength", () => {
 
 test("escapeHtml handles all five special characters", () => {
   assert.equal(escapeHtml(`<a href="x">'&'</a>`), "&lt;a href=&quot;x&quot;&gt;&#39;&amp;&#39;&lt;/a&gt;");
+});
+
+test("the API's self-contained data copy matches src/data", () => {
+  assert.deepEqual(
+    PROGRAMS,
+    PROGRAM_CATALOG.map((p) => ({ title: p.title, description: p.description })),
+  );
+  for (const id of TRAIT_IDS) {
+    assert.deepEqual(API_TRAITS[id], { label: TRAITS[id].label, strength: TRAITS[id].strength, nurture: TRAITS[id].nurture });
+  }
 });
