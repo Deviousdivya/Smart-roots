@@ -763,6 +763,19 @@ export default function App() {
                             />
                           </div>
                         </div>
+
+                        {getRecommendation().prediction.factors.length > 0 && (
+                          <div>
+                            <span className="text-[rgba(255,255,255,0.5)] text-[9px] md:text-[10px] font-black uppercase tracking-[0.25em] block mb-2">Why this match</span>
+                            <div className="flex flex-wrap gap-2">
+                              {getRecommendation().prediction.factors.map((f) => (
+                                <span key={f.feature} className="px-3 py-1 rounded-full bg-[rgba(255,255,255,0.08)] border border-[rgba(255,255,255,0.1)] text-[11px] md:text-xs font-bold text-[rgba(255,255,255,0.8)]">
+                                  {f.label}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        )}
                       </div>
                     </div>
                   </motion.div>
