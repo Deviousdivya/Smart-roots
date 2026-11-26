@@ -749,6 +749,21 @@ export default function App() {
                       <p className="text-lg md:text-2xl font-medium leading-relaxed text-[rgba(255,255,255,0.7)] italic font-display">
                         " {getRecommendation().description} "
                       </p>
+
+                      <div className="mt-8 pt-6 border-t border-[rgba(255,255,255,0.1)] space-y-5">
+                        <div>
+                          <div className="flex items-baseline justify-between mb-2">
+                            <span className="text-[rgba(255,255,255,0.5)] text-[9px] md:text-[10px] font-black uppercase tracking-[0.25em]">Match strength</span>
+                            <span className="text-white font-black text-lg md:text-xl">{Math.round(getRecommendation().prediction.probability * 100)}%</span>
+                          </div>
+                          <div className="h-2 rounded-full bg-[rgba(255,255,255,0.1)] overflow-hidden">
+                            <div
+                              className="h-full rounded-full"
+                              style={{ width: `${Math.round(getRecommendation().prediction.probability * 100)}%`, background: 'linear-gradient(90deg, #6366f1, #ec4899)' }}
+                            />
+                          </div>
+                        </div>
+                      </div>
                     </div>
                   </motion.div>
 
