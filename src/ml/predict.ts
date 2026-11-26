@@ -43,12 +43,12 @@ const MEAN = model.scaler.mean;
 const SCALE = model.scaler.scale;
 
 const FEATURE_LABELS: Record<keyof ChildProfile, string> = {
-  mathLevel: "Mathematics",
+  mathLevel: "Maths",
   scienceLevel: "Science",
   languageLevel: "Language",
   focusAbility: "Focus",
   curiosity: "Curiosity",
-  socialSkills: "Social skills",
+  socialSkills: "Teamwork",
   gradeNumber: "Grade level",
 };
 
