@@ -1,7 +1,7 @@
 <div align="center">
 
 # 🌱 Smartroots Discovery
-### A Course-Matching Engine for Parents, Powered by a Trained Machine-Learning Model
+### Discover What Your Child Is Naturally Good At, Powered by a Trained Machine-Learning Model
 
 [![React 19](https://img.shields.io/badge/React_19-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
@@ -12,14 +12,14 @@
 [![Vercel](https://img.shields.io/badge/Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://vercel.com/)
 
 <p align="center">
-  <b>Parents rate their child on six skills. A small trained model returns the best-fit program, how strong the match is, and why.</b>
+  <b>Twelve everyday questions become a strengths profile and a best-fit learning program, with the match strength and the reasons behind it.</b>
 </p>
 
 <p align="center">
   🌐 <b>Live app:</b> <a href="https://smart-roots.vercel.app">smart-roots.vercel.app</a>
 </p>
 
-[Key Features](#-key-features) • [How It Works](#-how-it-works) • [The ML Model](#-the-ml-model) • [Quick Start](#-quick-start-guide) • [Deploy](#-deploy-on-vercel) • [Technology Stack](#-technology-stack)
+[Key Features](#-key-features) • [How It Works](#-how-it-works) • [The ML Model](#-the-ml-model) • [SEO and Performance](#-seo-and-performance) • [Quick Start](#-quick-start-guide) • [Deploy](#-deploy-on-vercel)
 
 ---
 
@@ -27,38 +27,39 @@
 
 ## 📌 Overview
 
-Choosing a learning path for a child is guesswork for most parents. **Smartroots Discovery** turns it into a short, guided assessment. A parent signs in, describes their child (grade, maths, science and language confidence, focus, curiosity, social skills) and receives a recommendation among four programs, with a match percentage, the traits that drove it and a runner-up when the call is close.
+Choosing a learning path for a child is guesswork for most parents. **Smartroots Discovery** turns it into a short, friendly assessment. A parent answers **12 questions about everyday moments** ("When your child meets a new puzzle, they usually…") instead of rating abstract traits. The answers become six ratings (maths, science, language, focus, curiosity and teamwork), and a small trained model recommends one of four programs with a **match strength**, the **traits that drove it** and a **runner-up** when the call is close.
 
-The recommendation is produced by a **trained model that runs in the browser**, not by hand-written `if` statements and not by a call to a hosted LLM. It is a 1.3 KB set of weights, so results appear instantly and need no extra network request.
+There is **no sign-in wall**. The whole assessment and the recommendation run in the browser. Signing in with Google is optional and only saves the result to a private registry. The model is 1.3 KB of weights, so results are instant and nothing is uploaded while you answer.
 
 ```
-   Parent rates the child (6 skills + grade)
-                    │
-                    ▼
-   ┌──────────────────────────────────┐
-   │  src/ml/predict.ts               │   standardise → linear layer → softmax
-   │  model.json (trained offline)    │   no ML runtime, no network call
-   └────────────────┬─────────────────┘
-                    ▼
-   Program · match % · top reasons · runner-up
-                    │
-        ┌───────────┴────────────┐
-        ▼                        ▼
-  Firestore "responses"     POST /api/send-report
-  (signed-in parents)       Vercel function → Resend email
+   Parent answers 12 everyday questions  ──►  six 1-5 trait ratings + grade
+                                                      │
+                                                      ▼
+                              ┌──────────────────────────────────┐
+                              │ src/ml/predict.ts + model.json   │  standardise → linear layer → softmax
+                              └────────────────┬─────────────────┘
+                                               ▼
+        Strengths radar · best-fit program · match % · reasons · runner-up · growth tips
+                                               │
+                  ┌────────────────────────────┼────────────────────────────┐
+                  ▼                            ▼                            ▼
+          Save as PDF (print)       Email report (Resend)     Firestore registry (optional sign-in)
 ```
 
 ---
 
 ## ✨ Key Features
 
-- **🎯 Trained recommendation model**: four programs scored with real probabilities instead of fixed cut-offs, so borderline children get an honest "close second".
-- **🔍 Explainable results**: every recommendation lists the traits that mattered most, found by resetting each input to average and measuring the drop.
-- **📊 Match strength meter**: shows how confident the model is and surfaces the runner-up when the margin is small.
-- **✅ Verified in code**: unit tests plus a parity check prove the in-browser model reproduces scikit-learn's output to within 1e-6.
-- **🔐 Google sign-in and a private registry**: assessments are saved to Firestore, with rules that allow create-only writes for signed-in users.
-- **📄 PDF and email report**: download the report or deliver it by email through Resend.
-- **🎨 Polished UI**: glassmorphism design with Motion animations, responsive from phones to desktops.
+- **🧭 Question-led assessment**: 12 concrete, plain-language questions (two per trait) replace abstract sliders, one per screen with a progress bar, back button and 1 to 4 keyboard shortcuts. Progress survives a refresh.
+- **🎯 Trained recommendation model**: four programs scored with real probabilities, with an honest "close second" when more than one path fits.
+- **🕸️ Strengths radar**: a six-axis chart of what the child is good at, drawn in plain SVG with an accessible text alternative.
+- **🌱 Strengths and growth areas**: top strengths plus practical, parent-friendly tips for the traits that need nurturing.
+- **🚫 No sign-in required**: sign-in is optional, and a failed or blocked registry save never hides the result.
+- **📄 Save as PDF or email it**: browser print stylesheet for PDF, and a server-rendered email report through Resend.
+- **🔎 Built for search**: a prerendered page per route, structured data, sitemap and social previews.
+- **♿ Accessible**: semantic landmarks, skip link, labelled form controls, keyboard-first quiz, visible focus and reduced-motion support.
+- **🌗 Light and dark themes** that follow the device setting.
+- **✅ Verified in code**: 17 tests, plus a parity check that proves the in-browser model matches scikit-learn to within 1e-6.
 
 ---
 
@@ -66,11 +67,11 @@ The recommendation is produced by a **trained model that runs in the browser**, 
 
 | Step | What happens |
 | :--- | :--- |
-| **1. Welcome and sign in** | Google sign-in through Firebase Auth. |
-| **2. Basic details** | Parent name, child name and grade. |
-| **3. Academic and traits** | Six 1–5 sliders for maths, science, language, focus, curiosity and social skills. |
-| **4. Analysis** | The profile is passed to `predict()` in `src/ml/predict.ts`. The response is stored in Firestore. |
-| **5. Result** | Program, match strength, reasons, runner-up. Download as PDF or deliver by email. |
+| **1. About the child** | First name and grade (1 to 10). |
+| **2. Twelve questions** | Two per trait. Each answer carries a 1, 2, 4 or 5 score; a trait's two answers are averaged into the 1 to 5 rating the model was trained on. |
+| **3. Prediction** | `predict()` returns probabilities for the four programs, a confidence band and the traits that mattered most. |
+| **4. Result** | Radar, program, match strength, reasons, strengths, growth tips and a comparison of all four programs. |
+| **5. Share** | Save as PDF, email the report, or (optionally) sign in to keep it in the registry. |
 
 ---
 
@@ -78,24 +79,23 @@ The recommendation is produced by a **trained model that runs in the browser**, 
 
 ```
 Smart-roots/
-├── api/index.ts               # Vercel function: sends reports via Resend
-├── ml/                        # Dataset generator, training script, parity check, docs
-│   ├── generate_dataset.py
-│   ├── train.py
-│   ├── check_parity.mjs
-│   ├── data/profiles.csv
-│   └── reports/
+├── api/
+│   ├── index.ts               # Express app: /api/health and /api/send-report (Vercel function)
+│   └── _report.ts             # Validates the payload and renders the escaped HTML email
+├── ml/                        # Dataset generator, training script, parity check, methodology
+├── scripts/prerender.mjs      # Writes a real HTML file per route plus sitemap.xml after the build
+├── public/                    # robots.txt, favicon, social preview image
 ├── src/
-│   ├── App.tsx                # Assessment flow and result screen
-│   ├── ml/
-│   │   ├── model.json         # Trained weights (exported by ml/train.py)
-│   │   ├── predict.ts         # In-browser inference and explanations
-│   │   ├── predict.test.ts    # Unit tests
-│   │   └── programs.ts        # Program descriptions, icons and colours
-│   └── lib/firebase.ts        # Firebase client
+│   ├── pages/                 # Home, Assessment, Result, Programs, Privacy, NotFound
+│   ├── components/            # Layout, RadarChart, Logo, icon maps
+│   ├── data/                  # questions, traits and the program catalogue (pure data)
+│   ├── lib/                   # scoring, session storage, registry save, email client
+│   ├── ml/                    # model.json, predict.ts, tests
+│   ├── seo/                   # page metadata, JSON-LD, runtime head updates
+│   └── auth/                  # Optional Google sign-in (Firebase is loaded lazily)
 ├── server.ts                  # Local Express + Vite dev server
 ├── firestore.rules            # Create-only rules for the registry
-└── vercel.json                # Rewrites for /api and the SPA
+└── vercel.json                # Rewrites, caching and security headers
 ```
 
 ---
@@ -105,7 +105,7 @@ Smart-roots/
 | | |
 | :--- | :--- |
 | **Task** | 4-class classification: Elite Scholars, Innovation & Design Lab, Collaborative Leaders, Foundation Mastery |
-| **Inputs** | Maths, science, language, focus, curiosity, social skills (1–5) and grade (1–10) |
+| **Inputs** | Maths, science, language, focus, curiosity, teamwork (1 to 5) and grade (1 to 10) |
 | **Model** | Multinomial logistic regression, chosen over a neural network and gradient boosting by cross-validated log-loss |
 | **Test accuracy** | **82.8 %** on 6,000 held-out profiles (the labelling rubric's own ceiling is 82.7 %) |
 | **High-confidence slice** | 74 % of profiles reach ≥ 70 % confidence, and 92.5 % of those are correct |
@@ -113,9 +113,9 @@ Smart-roots/
 
 ### ⚠️ Read this before trusting the numbers
 
-No public dataset exists for this task. Smartroots' four programs are its own catalogue and the inputs are parent-rated scores, so there are no real "child → program" records to download. The web search and the reasons each candidate was rejected are written up in [`ml/README.md`](ml/README.md).
+No public dataset exists for this task. Smartroots' four programs are its own catalogue and the inputs are parent-reported, so there are no real "child → program" records to download. The web search and the reasons each candidate was rejected are written up in [`ml/README.md`](ml/README.md).
 
-The model is therefore trained on a **synthetic dataset** whose labels come from a written rubric of the product's original logic, sampled with deliberate overlap so the model learns calibrated probabilities. It is a smooth, explainable, testable replacement for hand-written rules. **It is not evidence of what actually helps a child learn**, and the accuracy is measured against the rubric, not real enrolment outcomes. When real placements exist, drop them into `ml/data/profiles.csv` and retrain; nothing else in the app changes.
+The model is therefore trained on a **synthetic dataset** whose labels come from a written rubric of the product's original logic, sampled with deliberate overlap so the model learns calibrated probabilities. It is a smooth, explainable, testable replacement for hand-written rules. **It is not evidence of what actually helps a child learn**, and the accuracy is measured against the rubric, not real enrolment outcomes. The app says so on the home page, the FAQ, the privacy page and every result. When real placements exist, drop them into `ml/data/profiles.csv` and retrain; nothing else in the app changes.
 
 ### Retrain
 
@@ -129,11 +129,20 @@ npm test                          # unit tests
 
 ---
 
+## 🔎 SEO and Performance
+
+- **One prerendered HTML file per public route** (`/`, `/assessment`, `/programs`, `/privacy`), each with its own title, description, canonical URL, Open Graph and Twitter tags, JSON-LD and a plain-text copy of the content, so crawlers that do not run JavaScript see the right page.
+- **Structured data**: Organization, WebApplication, FAQPage on the home page, ItemList on the programs page and breadcrumbs.
+- **`sitemap.xml` and `robots.txt`** are generated at build time. The private `/result` page is `noindex`.
+- **Fast first load**: the entry bundle dropped from about 1.4 MB to about 0.4 MB. Firebase loads lazily after the page is interactive and only when needed. PDF export uses the browser's print engine, so no PDF library ships to visitors.
+
+---
+
 ## 🚀 Quick Start Guide
 
 ### Prerequisites
 - **Node.js 20+** and **npm**
-- A **Firebase** project with Google sign-in and Firestore (Native mode)
+- A **Firebase** project with Google sign-in and Firestore (Native mode), only if you want the optional registry
 - A free **[Resend](https://resend.com/api-keys)** API key for email reports
 - Python 3.10+ only if you want to retrain the model
 
@@ -153,11 +162,12 @@ cp .env.example .env     # then fill in your own values
 
 | Name | Required | Description |
 | :--- | :--- | :--- |
-| `VITE_FIREBASE_API_KEY` … `VITE_FIREBASE_APP_ID` | Yes | Web app config from Firebase Project Settings. |
+| `VITE_FIREBASE_API_KEY` … `VITE_FIREBASE_APP_ID` | For the registry | Web app config from Firebase Project Settings. |
 | `VITE_FIREBASE_DATABASE_ID` | No | Firestore database id (defaults to `(default)`). |
 | `RESEND_API_KEY` | For email | Server-side only. Never prefix it with `VITE_`. |
+| `REPORT_FROM_EMAIL` | No | Sender on a domain verified in Resend. Defaults to Resend's test sender. |
 
-In Firebase, enable **Google** under Authentication → Sign-in method, add your deployment domain (for example `vercel.app`) to **Authorized domains**, and deploy [`firestore.rules`](firestore.rules).
+For the registry, enable **Google** under Firebase Authentication, add your deployment domain (for example `vercel.app`) to **Authorized domains**, and deploy [`firestore.rules`](firestore.rules).
 
 ### Step 3: Run
 
@@ -168,9 +178,9 @@ npm run dev          # http://localhost:3000 (Express + Vite, includes /api)
 | Script | Purpose |
 | :--- | :--- |
 | `npm run dev` | Dev server with the email API. |
-| `npm run build` | Production build in `dist/`. |
-| `npm test` | Unit tests for the model runtime. |
-| `npm run lint` | Type-check with `tsc`. |
+| `npm run build` | Production build, then prerender every route and write the sitemap. |
+| `npm test` | 17 tests: model, scoring, program profiles and email safety. |
+| `npm run lint` | Strict type-check with `tsc`. |
 | `npm run ml:data` / `ml:train` / `ml:check` | Regenerate data, retrain, verify parity. |
 
 ---
@@ -178,8 +188,8 @@ npm run dev          # http://localhost:3000 (Express + Vite, includes /api)
 ## ☁️ Deploy on Vercel
 
 1. Import the repository in Vercel (the **Vite** preset is detected).
-2. Add the `VITE_FIREBASE_*` variables and `RESEND_API_KEY` under **Settings → Environment Variables**.
-3. Deploy. [`vercel.json`](vercel.json) routes `/api/*` to the serverless function and everything else to the SPA.
+2. Add `RESEND_API_KEY` and, for the registry, the `VITE_FIREBASE_*` variables under **Settings → Environment Variables**.
+3. Deploy. [`vercel.json`](vercel.json) routes `/api/*` to the serverless function, serves each prerendered page as static HTML, and falls back to the single-page app for everything else.
 
 > With Resend's free test sender (`onboarding@resend.dev`) mail can only be delivered to your own Resend account address. Verify a domain to send to parents.
 
@@ -191,16 +201,21 @@ npm run dev          # http://localhost:3000 (Express + Vite, includes /api)
 Returns `{ "status": "ok" }`.
 
 ### `POST /api/send-report`
-Sends the report email to the parent and a notification to the admin address.
+Sends one report email to the parent. The browser sends structured data and the server validates it and renders the email itself, with every value HTML-escaped. It does not accept arbitrary HTML.
 
-| Field | Description |
+| Field | Rules |
 | :--- | :--- |
-| `email` | Parent's address. |
-| `userName` | Parent's name. |
-| `reportData` | HTML fragment with the summary and recommendation. |
-| `adminEmail` | Optional address that receives a notification. |
+| `email` | Required, valid address, up to 200 characters. |
+| `parentName` | Required, up to 100 characters. |
+| `childName` | Required, 2 to 40 characters. |
+| `grade` | Required, e.g. `Grade 6`. |
+| `program` | Must be one of the four program names. |
+| `probability` | Number from 0 to 1. |
+| `traits` | Integers 1 to 5 for `math`, `science`, `language`, `focus`, `curiosity`, `social`. |
+| `runnerUp` | Optional `{ program, probability }`. |
+| `website` | Hidden honeypot. If filled, the request is accepted and silently dropped. |
 
-Responses: `200` on success, `400` if Resend rejects the message, `500` if `RESEND_API_KEY` is missing or delivery fails.
+Responses: `200` sent, `400` invalid input, `500` email not configured, `502` the email provider rejected or could not send the message.
 
 ---
 
@@ -208,11 +223,11 @@ Responses: `200` on success, `400` if Resend rejects the message, `500` if `RESE
 
 | Domain | Technologies |
 | :--- | :--- |
-| **Frontend** | React 19, TypeScript, Vite 6, Tailwind CSS 4, Motion, lucide-react |
+| **Frontend** | React 19, TypeScript (strict), Vite 6, Tailwind CSS 4, React Router 7, Motion, lucide-react |
 | **Machine learning** | scikit-learn (training), plain TypeScript (inference), Node test runner |
-| **Auth and data** | Firebase Auth (Google), Cloud Firestore |
+| **Auth and data** | Firebase Auth (Google) and Cloud Firestore, both optional and lazy-loaded |
 | **Email** | Resend, through a Vercel serverless function |
-| **Reports** | html2canvas, jsPDF |
+| **SEO** | Build-time prerendering, JSON-LD, sitemap, Open Graph |
 | **Deployment** | Vercel |
 
 ---
@@ -221,7 +236,7 @@ Responses: `200` on success, `400` if Resend rejects the message, `500` if `RESE
 
 - Train on **real placement and completion data** once Smartroots has it, and compare against the rubric baseline.
 - **Multi-child profiles** under a single parent dashboard.
-- A **skill radar** chart on the result screen.
+- Optional **localised questions** for more languages.
 - **Offline-first PWA** for low-connectivity areas.
 
 ---
