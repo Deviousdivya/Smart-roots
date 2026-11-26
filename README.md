@@ -100,3 +100,32 @@ Smart-roots/
 
 ---
 
+## 🤖 The ML Model
+
+| | |
+| :--- | :--- |
+| **Task** | 4-class classification: Elite Scholars, Innovation & Design Lab, Collaborative Leaders, Foundation Mastery |
+| **Inputs** | Maths, science, language, focus, curiosity, social skills (1–5) and grade (1–10) |
+| **Model** | Multinomial logistic regression, chosen over a neural network and gradient boosting by cross-validated log-loss |
+| **Test accuracy** | **82.8 %** on 6,000 held-out profiles (the labelling rubric's own ceiling is 82.7 %) |
+| **High-confidence slice** | 74 % of profiles reach ≥ 70 % confidence, and 92.5 % of those are correct |
+| **Size** | 1.3 KB of weights, run in plain TypeScript |
+
+### ⚠️ Read this before trusting the numbers
+
+No public dataset exists for this task. Smartroots' four programs are its own catalogue and the inputs are parent-rated scores, so there are no real "child → program" records to download. The web search and the reasons each candidate was rejected are written up in [`ml/README.md`](ml/README.md).
+
+The model is therefore trained on a **synthetic dataset** whose labels come from a written rubric of the product's original logic, sampled with deliberate overlap so the model learns calibrated probabilities. It is a smooth, explainable, testable replacement for hand-written rules. **It is not evidence of what actually helps a child learn**, and the accuracy is measured against the rubric, not real enrolment outcomes. When real placements exist, drop them into `ml/data/profiles.csv` and retrain; nothing else in the app changes.
+
+### Retrain
+
+```bash
+pip install -r ml/requirements.txt
+python ml/generate_dataset.py     # writes ml/data/profiles.csv
+python ml/train.py                # trains, evaluates, exports src/ml/model.json
+node ml/check_parity.mjs          # TypeScript vs scikit-learn
+npm test                          # unit tests
+```
+
+---
+
