@@ -11,6 +11,18 @@ export interface ChildProfile {
   gradeNumber: number;
 }
 
+export interface ProgramScore {
+  program: string;
+  probability: number;
+}
+
+export interface Prediction {
+  program: string;
+  probability: number;
+  ranking: ProgramScore[];
+  confidence: "high" | "moderate" | "low";
+}
+
 interface Layer {
   weights: number[][];
   bias: number[];
@@ -47,6 +59,27 @@ export function predictProba(profile: ChildProfile): number[] {
   });
 
   return softmax(activations);
+}
+
+function confidenceBand(p: number, runnerUp: number): Prediction["confidence"] {
+  if (p >= 0.7 && p - runnerUp >= 0.3) return "high";
+  if (p >= 0.5) return "moderate";
+  return "low";
+}
+
+/** Predict the best program with a ranked list and a confidence band. */
+export function predict(profile: ChildProfile): Prediction {
+  const proba = predictProba(profile);
+  const ranking = proba
+    .map((probability, i) => ({ program: CLASSES[i], probability }))
+    .sort((a, b) => b.probability - a.probability);
+
+  return {
+    program: ranking[0].program,
+    probability: ranking[0].probability,
+    ranking,
+    confidence: confidenceBand(ranking[0].probability, ranking[1].probability),
+  };
 }
 
 export const modelInfo = model.metrics as {
