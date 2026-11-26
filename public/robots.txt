@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /result
+Disallow: /api/
+
+Sitemap: https://smart-roots.vercel.app/sitemap.xml
