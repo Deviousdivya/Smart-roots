@@ -6,3 +6,8 @@ coverage/
 *.log
 .env*
 !.env.example
+
+# Python / ML tooling
+.venv/
+__pycache__/
+*.pyc
