@@ -1,7 +1,7 @@
 <div align="center">
 
 # 🌱 Smartroots Discovery
-### Find Out What Your Child Is Brilliant At, in About a Minute, Powered by a Trained Machine-Learning Model
+### See What Your Child Is Naturally Good At in About a Minute, Powered by a Trained Machine-Learning Model
 
 [![React 19](https://img.shields.io/badge/React_19-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
@@ -12,7 +12,7 @@
 [![Vercel](https://img.shields.io/badge/Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://vercel.com/)
 
 <p align="center">
-  <b>Six quick taps become a fun learning-style reveal: your child's superpowers, one thing to try this week and the program that fits best.</b>
+  <b>Six quick taps become a clear learning profile: your child's key strengths, one focused way to help them grow, and the program that fits best.</b>
 </p>
 
 <p align="center">
@@ -27,19 +27,19 @@
 
 ## 📌 Overview
 
-Choosing a learning path for a child is guesswork for most parents. **Smartroots Discovery** makes it a one-minute, tap-only quiz. A parent answers **six one-line questions**, one for each superpower (maths, science, language, focus, curiosity and teamwork), by tapping from 🌰 *Not yet* to 🌟 *Always*. A small trained model then reveals the child's **learning style** (The Deep Thinker, The Little Inventor, The Team Captain or The Steady Builder), their **superpowers**, **one thing to try this week**, and the **learning program** that fits best, with an honest match strength and a runner-up when the call is close.
+Choosing a learning path for a child is guesswork for most parents. **Smartroots Discovery** makes it a one-minute, tap-only quiz. A parent answers **six one-line questions**, one for each strength (maths, science, language, focus, curiosity and teamwork), by tapping from 1 (*Not yet*) to 5 (*Always*). A small trained model then shows the child's **learning style** (The Analytical Thinker, The Creative Builder, The Collaborative Leader or The Steady Achiever), their **key strengths**, **one thing to try this week**, and the **learning program** that fits best, with an honest match strength and a runner-up when the call is close.
 
 There is **no sign-in wall**. The whole quiz and the recommendation run in the browser. Signing in with Google is optional and only saves the result to a private registry. The model is 1.3 KB of weights, so results are instant and nothing is uploaded while you answer.
 
 ```
-   6 one-line questions, tapped on a 5-step scale  ──►  six 1-5 ratings + grade
+   6 one-line questions, tapped on a 1-5 scale  ──►  six 1-5 ratings + grade
                                                               │
                                                               ▼
                                       ┌──────────────────────────────────┐
                                       │ src/ml/predict.ts + model.json   │  standardise → linear layer → softmax
                                       └────────────────┬─────────────────┘
                                                        ▼
-   Learning style · superpowers · power bars · grow-next tip · best program · match strength
+   Learning style · key strengths · trait bars · focus-area tip · best program · match strength
                                                        │
                   ┌────────────────────────────────────┼─────────────────────────────┐
                   ▼                                    ▼                             ▼
@@ -50,10 +50,10 @@ There is **no sign-in wall**. The whole quiz and the recommendation run in the b
 
 ## ✨ Key Features
 
-- **👆 Six taps, about a minute**: one short question per superpower, personalised with the child's name and answered on one friendly five-step scale. No typing, no reading walls. Progress survives a refresh and number keys 1 to 5 work.
+- **Six taps, about a minute**: one short question per strength, personalised with the child's name and answered on one simple 1 to 5 scale. No typing, no reading walls. Progress survives a refresh and number keys 1 to 5 work.
 - **🎯 Trained recommendation model**: four programs scored with real probabilities, with an honest "close second" when more than one path fits.
-- **🎉 A reveal, not a report**: the result opens with a confetti reveal of the child's learning style, then their superpowers, colourful power bars for all six traits, and a single "try this week" tip for the area to grow next.
-- **🎨 A playful design**: chunky outlined cards, hard shadows, a rounded display font and a colour for every trait, in light and dark themes.
+- **A clear reveal, not a long report**: the result opens with the child's learning style and an animated match ring, then their key strengths, animated trait bars for all six areas, and a single "try this week" tip for the focus area.
+- **A modern, professional design**: an animated gradient hero, scroll-triggered reveals, count-ups, a cursor-following card highlight, glass surfaces and a refined indigo palette in light and dark themes.
 - **🚫 No sign-in required**: sign-in is optional, and a failed or blocked registry save never hides the result.
 - **📄 Save as PDF or email it**: browser print stylesheet for PDF, and a server-rendered email report through Resend.
 - **🔎 Built for search**: a prerendered page per route, structured data, sitemap and social previews.
@@ -67,10 +67,10 @@ There is **no sign-in wall**. The whole quiz and the recommendation run in the b
 
 | Step | What happens |
 | :--- | :--- |
-| **1. Say hello** | First name and grade (1 to 10). |
-| **2. Six taps** | One question per trait, answered from 1 (🌰 Not yet) to 5 (🌟 Always). Each answer is used directly as the rating the model was trained on. |
+| **1. About the child** | First name and grade (1 to 10). |
+| **2. Six taps** | One question per trait, answered from 1 (Not yet) to 5 (Always). Each answer is used directly as the rating the model was trained on. |
 | **3. Prediction** | `predict()` returns probabilities for the four programs, a confidence band and the traits that mattered most. |
-| **4. Reveal** | Learning style, superpowers, power bars, grow-next tip, and the best-fit program with a plain-language match. |
+| **4. Result** | Learning style, key strengths, trait bars, focus-area tip, and the best-fit program with a plain-language match. |
 | **5. Share** | Save as PDF, email the report, or (optionally) sign in to keep it in the registry. |
 
 ---
@@ -87,7 +87,7 @@ Smart-roots/
 ├── public/                    # robots.txt, favicon, social preview image
 ├── src/
 │   ├── pages/                 # Home, Assessment, Result, Programs, Privacy, NotFound
-│   ├── components/            # Layout, ArchetypeCard, PowerBars, Confetti, Logo
+│   ├── components/            # Layout, PowerBars, Ring, Reveal, CountUp, SpotlightCard, Logo
 │   ├── data/                  # questions, traits and the program catalogue (pure data)
 │   ├── lib/                   # scoring, session storage, registry save, email client
 │   ├── ml/                    # model.json, predict.ts, tests
@@ -134,7 +134,7 @@ npm test                          # unit tests
 - **One prerendered HTML file per public route** (`/`, `/assessment`, `/programs`, `/privacy`), each with its own title, description, canonical URL, Open Graph and Twitter tags, JSON-LD and a plain-text copy of the content, so crawlers that do not run JavaScript see the right page.
 - **Structured data**: Organization, WebApplication, FAQPage on the home page, ItemList on the programs page and breadcrumbs.
 - **`sitemap.xml` and `robots.txt`** are generated at build time. The private `/result` page is `noindex`.
-- **Fast first load**: the entry bundle dropped from about 1.4 MB to about 0.27 MB. Firebase loads lazily after the page is interactive and only when needed. PDF export uses the browser's print engine, so no PDF library ships to visitors.
+- **Fast first load**: the entry bundle dropped from about 1.4 MB to about 0.42 MB (136 KB gzipped). Firebase loads lazily after the page is interactive and only when needed. PDF export uses the browser's print engine, so no PDF library ships to visitors.
 
 ---
 
@@ -223,7 +223,7 @@ Responses: `200` sent, `400` invalid input, `500` email not configured, `502` th
 
 | Domain | Technologies |
 | :--- | :--- |
-| **Frontend** | React 19, TypeScript (strict), Vite 6, Tailwind CSS 4, React Router 7, Motion, lucide-react, Fredoka and Nunito fonts |
+| **Frontend** | React 19, TypeScript (strict), Vite 6, Tailwind CSS 4, React Router 7, Motion, lucide-react, Plus Jakarta Sans and Inter fonts |
 | **Machine learning** | scikit-learn (training), plain TypeScript (inference), Node test runner |
 | **Auth and data** | Firebase Auth (Google) and Cloud Firestore, both optional and lazy-loaded |
 | **Email** | Resend, through a Vercel serverless function |
