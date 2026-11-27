@@ -3,12 +3,11 @@ import type { ChildProfile } from "../ml/predict";
 /** Pure data (no React) so the serverless email function and the prerenderer can reuse it. */
 export const TRAIT_IDS = ["math", "science", "language", "focus", "curiosity", "social"] as const;
 export type TraitId = (typeof TRAIT_IDS)[number];
-export type Tone = "sky" | "brand" | "lilac" | "sun" | "clay" | "pink";
+export type Tone = "sky" | "mint" | "lilac" | "sun" | "clay" | "pink";
 
 export interface TraitInfo {
   id: TraitId;
   label: string;
-  emoji: string;
   tone: Tone;
   /** Field of the ML model's input this trait feeds. */
   modelKey: keyof ChildProfile;
@@ -22,7 +21,6 @@ export const TRAITS: Record<TraitId, TraitInfo> = {
   math: {
     id: "math",
     label: "Maths",
-    emoji: "🔢",
     tone: "sky",
     modelKey: "mathLevel",
     blurb: "Numbers, patterns and puzzles.",
@@ -33,8 +31,7 @@ export const TRAITS: Record<TraitId, TraitInfo> = {
   science: {
     id: "science",
     label: "Science",
-    emoji: "🔬",
-    tone: "brand",
+    tone: "mint",
     modelKey: "scienceLevel",
     blurb: "How the world works.",
     strength: "Asks why things happen and likes to test ideas for themselves.",
@@ -44,7 +41,6 @@ export const TRAITS: Record<TraitId, TraitInfo> = {
   language: {
     id: "language",
     label: "Language",
-    emoji: "📚",
     tone: "lilac",
     modelKey: "languageLevel",
     blurb: "Stories, words and talking.",
@@ -55,7 +51,6 @@ export const TRAITS: Record<TraitId, TraitInfo> = {
   focus: {
     id: "focus",
     label: "Focus",
-    emoji: "🎯",
     tone: "sun",
     modelKey: "focusAbility",
     blurb: "Sticking with things until they are done.",
@@ -66,7 +61,6 @@ export const TRAITS: Record<TraitId, TraitInfo> = {
   curiosity: {
     id: "curiosity",
     label: "Curiosity",
-    emoji: "💡",
     tone: "clay",
     modelKey: "curiosity",
     blurb: "Asking why and trying new ideas.",
@@ -77,7 +71,6 @@ export const TRAITS: Record<TraitId, TraitInfo> = {
   social: {
     id: "social",
     label: "Teamwork",
-    emoji: "🤝",
     tone: "pink",
     modelKey: "socialSkills",
     blurb: "Friends, sharing and working together.",

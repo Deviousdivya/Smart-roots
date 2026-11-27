@@ -70,7 +70,7 @@ export function growthOf(traits: TraitScores): TraitId[] {
 }
 
 export function levelWord(score: number): string {
-  return ["", "Just starting", "Growing", "Steady", "Strong", "Superstar"][score] ?? "";
+  return ["", "Emerging", "Developing", "Proficient", "Advanced", "Exceptional"][score] ?? "";
 }
 
 /** Plain-language description of how clear the match is. */

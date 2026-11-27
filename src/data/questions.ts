@@ -55,17 +55,16 @@ export const QUESTIONS: Question[] = [
 
 export interface ScaleStep {
   value: number;
-  emoji: string;
   label: string;
 }
 
 /** The one answer scale used for every question. */
 export const SCALE: ScaleStep[] = [
-  { value: 1, emoji: "🌰", label: "Not yet" },
-  { value: 2, emoji: "🌱", label: "A little" },
-  { value: 3, emoji: "🌿", label: "Sometimes" },
-  { value: 4, emoji: "🌳", label: "Often" },
-  { value: 5, emoji: "🌟", label: "Always" },
+  { value: 1, label: "Not yet" },
+  { value: 2, label: "A little" },
+  { value: 3, label: "Sometimes" },
+  { value: 4, label: "Often" },
+  { value: 5, label: "Always" },
 ];
 
 export const GRADES = Array.from({ length: 10 }, (_, i) => `Grade ${i + 1}`);

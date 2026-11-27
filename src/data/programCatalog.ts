@@ -5,9 +5,8 @@ export interface ProgramCatalogItem {
   slug: string;
   /** Model class name, also the real program name. */
   title: string;
-  /** Friendly learner type shown on the result. */
+  /** Learning-style name shown on the result. */
   archetype: string;
-  emoji: string;
   tone: Tone;
   /** One warm sentence about the child. `{name}` is replaced when shown. */
   blurb: string;
@@ -26,10 +25,9 @@ export const PROGRAM_CATALOG: ProgramCatalogItem[] = [
   {
     slug: "elite-scholars",
     title: "Elite Scholars Program",
-    archetype: "The Deep Thinker",
-    emoji: "🧠",
+    archetype: "The Analytical Thinker",
     tone: "lilac",
-    blurb: "{name} loves a big challenge and can stay locked in on it. Numbers and science puzzles light them up.",
+    blurb: "{name} thrives on difficult problems and can stay absorbed in them. Numbers and science puzzles are where they shine.",
     learnsBest: "Tough problems, projects to dig into and room to go deep.",
     tagline: "Depth and pace for advanced learners",
     description:
@@ -46,11 +44,10 @@ export const PROGRAM_CATALOG: ProgramCatalogItem[] = [
   {
     slug: "innovation-design-lab",
     title: "Innovation & Design Lab",
-    archetype: "The Little Inventor",
-    emoji: "🔧",
+    archetype: "The Creative Builder",
     tone: "sun",
-    blurb: "{name} is endlessly curious and learns by making, testing and tinkering with their own ideas.",
-    learnsBest: "Hands-on projects, open-ended challenges and plenty of “what if?”",
+    blurb: "{name} is highly curious and learns by making, testing and refining their own ideas.",
+    learnsBest: "Hands-on projects, open-ended challenges and room to experiment.",
     tagline: "Build, test and invent",
     description:
       "Perfect for creative explorers. Combines STEM education with hands-on robotics and digital design.",
@@ -66,10 +63,9 @@ export const PROGRAM_CATALOG: ProgramCatalogItem[] = [
   {
     slug: "collaborative-leaders",
     title: "Collaborative Leaders Track",
-    archetype: "The Team Captain",
-    emoji: "🤝",
+    archetype: "The Collaborative Leader",
     tone: "pink",
-    blurb: "{name} shines with other people: sharing ideas, leading games and cheering friends on.",
+    blurb: "{name} does their best work with other people: sharing ideas, leading activities and lifting the group.",
     learnsBest: "Group projects, talking ideas through and helping others learn.",
     tagline: "Learn with and through people",
     description:
@@ -86,10 +82,9 @@ export const PROGRAM_CATALOG: ProgramCatalogItem[] = [
   {
     slug: "foundation-mastery",
     title: "Foundation Mastery Course",
-    archetype: "The Steady Builder",
-    emoji: "🧱",
-    tone: "brand",
-    blurb: "{name} grows best one step at a time. With the right pace and lots of encouragement, confidence builds fast.",
+    archetype: "The Steady Achiever",
+    tone: "mint",
+    blurb: "{name} grows steadily, one step at a time. With the right pace and clear encouragement, confidence builds quickly.",
     learnsBest: "Small steps, clear routines and plenty of praise for progress.",
     tagline: "Strong basics, growing confidence",
     description:

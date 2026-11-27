@@ -35,9 +35,9 @@ test("every program's typical profile is recommended that program", () => {
   }
 });
 
-test("each program has a friendly learner type with a name placeholder", () => {
+test("each program has a learning-style name with a name placeholder", () => {
   assert.equal(new Set(PROGRAM_CATALOG.map((p) => p.archetype)).size, 4);
-  assert.ok(PROGRAM_CATALOG.every((p) => p.blurb.includes("{name}") && p.emoji.length > 0));
+  assert.ok(PROGRAM_CATALOG.every((p) => p.blurb.includes("{name}") && p.archetype.length > 0));
 });
 
 test("strengths and growth areas never overlap", () => {
