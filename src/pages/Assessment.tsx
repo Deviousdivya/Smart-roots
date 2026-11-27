@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, Lock } from "lucide-react";
+import { TRAIT_ICONS } from "../components/icons";
 import { TONE } from "../components/tones";
 import { GRADES, QUESTIONS, SCALE } from "../data/questions";
 import { TRAITS } from "../data/traits";
@@ -16,7 +17,7 @@ export default function Assessment() {
   const reduce = useReducedMotion();
 
   const [session, setSession] = useState<Session>(() => loadSession() ?? EMPTY);
-  // -1 is the hello screen, 0..5 are the questions.
+  // -1 is the intro screen, 0..5 are the questions.
   const [index, setIndex] = useState<number>(() => {
     const s = loadSession();
     if (!s || s.childName.trim().length < 2) return -1;
@@ -35,12 +36,13 @@ export default function Assessment() {
 
   const question = index >= 0 ? QUESTIONS[index] : null;
   const name = session.childName.trim() || "your child";
+  const answered = QUESTIONS.filter((q) => session.answers[q.id] !== undefined).length;
 
   const start = (e: FormEvent) => {
     e.preventDefault();
     const trimmed = session.childName.trim();
     if (trimmed.length < 2) {
-      setNameError("Please type your child's first name (at least 2 letters).");
+      setNameError("Please enter your child's first name (at least 2 letters).");
       return;
     }
     setNameError("");
@@ -59,7 +61,7 @@ export default function Assessment() {
           if (index < QUESTIONS.length - 1) setIndex((i) => i + 1);
           else if (isComplete(answers)) navigate("/result");
         },
-        reduce ? 0 : 380,
+        reduce ? 0 : 360,
       );
     },
     [question, session.answers, index, reduce, navigate],
@@ -77,29 +79,48 @@ export default function Assessment() {
     return () => window.removeEventListener("keydown", onKey);
   }, [question, choose]);
 
+  const Icon = question ? TRAIT_ICONS[question.trait] : null;
+
   return (
-    <div className="dots min-h-[calc(100vh-68px)]">
-      <div className="container-page max-w-2xl py-8 sm:py-12">
+    <div className="relative min-h-[calc(100vh-68px)] overflow-hidden">
+      <div className="aurora opacity-60" aria-hidden="true">
+        <span />
+        <span />
+        <span />
+      </div>
+
+      {/* Thin progress line */}
+      <div className="relative z-10 h-1 w-full bg-line" role="progressbar" aria-label="Quiz progress" aria-valuemin={0} aria-valuemax={QUESTIONS.length} aria-valuenow={answered}>
+        <motion.div
+          className="h-full bg-gradient-to-r from-brand to-brand-2"
+          initial={false}
+          animate={{ width: `${(answered / QUESTIONS.length) * 100}%` }}
+          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+        />
+      </div>
+
+      <div className="container-page relative z-10 max-w-2xl py-10 sm:py-16">
         <AnimatePresence mode="wait">
           {index === -1 ? (
             <motion.form
-              key="hello"
+              key="intro"
               onSubmit={start}
               noValidate
-              initial={reduce ? false : { opacity: 0, y: 24, rotate: -1 }}
-              animate={{ opacity: 1, y: 0, rotate: 0 }}
+              initial={reduce ? false : { opacity: 0, y: 24 }}
+              animate={{ opacity: 1, y: 0 }}
               exit={reduce ? undefined : { opacity: 0, y: -16 }}
-              className="pop p-6 sm:p-9"
+              transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+              className="card glass p-7 shadow-[var(--shadow-md)] sm:p-10"
             >
-              <p className="text-6xl" aria-hidden="true">👋</p>
-              <h1 ref={heading as React.RefObject<HTMLHeadingElement>} tabIndex={-1} className="mt-3 text-4xl font-bold outline-none sm:text-5xl">
-                Hi! Who are we meeting?
+              <p className="eyebrow">Step 1 of 2</p>
+              <h1 ref={heading as React.RefObject<HTMLHeadingElement>} tabIndex={-1} className="mt-3 text-3xl font-extrabold outline-none sm:text-4xl">
+                Tell us about your child
               </h1>
-              <p className="mt-3 text-lg text-muted">Just a first name and a grade. Six quick taps and you are done.</p>
+              <p className="mt-3 text-lg text-muted">Just a first name and a grade. Then six quick taps.</p>
 
               <div className="mt-8 space-y-6">
                 <div>
-                  <label htmlFor="childName" className="mb-2 block font-display text-lg font-semibold">Child's first name</label>
+                  <label htmlFor="childName" className="mb-2 block font-display text-sm font-semibold">First name</label>
                   <input
                     id="childName"
                     className="field"
@@ -111,10 +132,10 @@ export default function Assessment() {
                     onChange={(e) => setSession((s) => ({ ...s, childName: e.target.value }))}
                     placeholder="For example, Aarav"
                   />
-                  {nameError && <p id="name-error" role="alert" className="mt-2 font-bold text-clay">{nameError}</p>}
+                  {nameError && <p id="name-error" role="alert" className="mt-2 text-sm font-semibold text-clay">{nameError}</p>}
                 </div>
                 <div>
-                  <label htmlFor="grade" className="mb-2 block font-display text-lg font-semibold">Grade</label>
+                  <label htmlFor="grade" className="mb-2 block font-display text-sm font-semibold">Grade</label>
                   <select id="grade" className="field" value={session.grade} onChange={(e) => setSession((s) => ({ ...s, grade: e.target.value }))}>
                     {GRADES.map((g) => (
                       <option key={g}>{g}</option>
@@ -123,64 +144,53 @@ export default function Assessment() {
                 </div>
               </div>
 
-              <button type="submit" className="btn btn-primary mt-8 w-full !py-4 !text-xl sm:w-auto">
-                Let's go <ArrowRight size={20} />
+              <button type="submit" className="btn btn-primary mt-8 w-full !py-3.5 !text-base sm:w-auto">
+                Continue <ArrowRight size={18} />
               </button>
-              <p className="mt-5 text-sm font-semibold text-muted">🔒 Nothing is sent anywhere unless you choose to email or save the result.</p>
+              <p className="mt-5 flex items-center gap-2 text-sm text-muted">
+                <Lock size={14} aria-hidden="true" /> Nothing is sent anywhere unless you choose to email or save the result.
+              </p>
             </motion.form>
           ) : (
-            question && (
+            question &&
+            Icon && (
               <motion.div
                 key={question.id}
-                initial={reduce ? false : { opacity: 0, x: 40, rotate: 1 }}
-                animate={{ opacity: 1, x: 0, rotate: 0 }}
-                exit={reduce ? undefined : { opacity: 0, x: -40 }}
-                transition={{ duration: 0.25 }}
+                initial={reduce ? false : { opacity: 0, x: 36 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={reduce ? undefined : { opacity: 0, x: -36 }}
+                transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
               >
-                {/* Progress path: one dot per question */}
-                <div className="mb-8 flex items-center justify-between gap-4">
+                <div className="mb-6 flex items-center justify-between gap-4">
                   <button
                     type="button"
-                    className="inline-flex flex-none items-center gap-1 rounded-full border-2 border-edge bg-surface px-3 py-1.5 text-sm font-bold hover:bg-sun-soft"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 py-1.5 text-sm font-medium hover:border-brand hover:text-brand"
                     onClick={() => {
                       window.clearTimeout(advance.current);
                       setIndex((i) => (i === 0 ? -1 : i - 1));
                     }}
                   >
-                    <ArrowLeft size={16} /> Back
+                    <ArrowLeft size={15} /> Back
                   </button>
-                  <ol className="flex items-center gap-1.5 sm:gap-2" aria-label={`Question ${index + 1} of ${QUESTIONS.length}`}>
-                    {QUESTIONS.map((q, i) => {
-                      const done = session.answers[q.id] !== undefined;
-                      return (
-                        <li
-                          key={q.id}
-                          aria-current={i === index ? "step" : undefined}
-                          className={`grid place-items-center rounded-full border-2 border-edge text-sm transition-all ${
-                            i === index ? "h-8 w-8 bg-sun shadow-[2px_2px_0_var(--edge)] sm:h-9 sm:w-9" : done ? `h-6 w-6 sm:h-7 sm:w-7 ${TONE[TRAITS[q.trait].tone].solid}` : "h-5 w-5 bg-surface sm:h-6 sm:w-6"
-                          }`}
-                        >
-                          <span aria-hidden="true">{i === index || done ? TRAITS[q.trait].emoji : ""}</span>
-                        </li>
-                      );
-                    })}
-                  </ol>
+                  <p aria-live="polite" className="font-display text-sm font-semibold text-muted">
+                    Question {index + 1} <span className="opacity-60">of {QUESTIONS.length}</span>
+                  </p>
                 </div>
 
-                <div className="pop p-6 sm:p-9">
-                  <span className={`chip ${TONE[TRAITS[question.trait].tone].soft}`}>
-                    {TRAITS[question.trait].emoji} {TRAITS[question.trait].label} · {index + 1} of {QUESTIONS.length}
+                <div className="card glass p-6 shadow-[var(--shadow-md)] sm:p-10">
+                  <span className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-semibold ${TONE[TRAITS[question.trait].tone].soft} ${TONE[TRAITS[question.trait].tone].text}`}>
+                    <Icon size={15} strokeWidth={2.4} aria-hidden="true" /> {TRAITS[question.trait].label}
                   </span>
                   <h1
                     ref={heading as React.RefObject<HTMLHeadingElement>}
                     tabIndex={-1}
-                    className="mt-4 text-3xl font-bold leading-tight outline-none sm:text-4xl"
+                    className="mt-5 text-3xl font-extrabold leading-tight outline-none sm:text-[2.4rem]"
                   >
                     {question.prompt(name)}
                   </h1>
-                  <p className="mt-2 text-muted">{question.hint}</p>
+                  <p className="mt-3 text-muted">{question.hint}</p>
 
-                  <div className="mt-8 grid grid-cols-5 gap-2 sm:gap-3" role="radiogroup" aria-label={question.prompt(name)}>
+                  <div className="mt-9 grid grid-cols-5 gap-2 sm:gap-3" role="radiogroup" aria-label={question.prompt(name)}>
                     {SCALE.map((step) => {
                       const selected = session.answers[question.id] === step.value;
                       return (
@@ -193,13 +203,13 @@ export default function Assessment() {
                           className="answer"
                           onClick={() => choose(step.value)}
                         >
-                          <span className="answer-emoji" aria-hidden="true">{step.emoji}</span>
+                          <span className="answer-num" aria-hidden="true">{step.value}</span>
                           <span className="answer-label">{step.label}</span>
                         </button>
                       );
                     })}
                   </div>
-                  <p className="mt-6 hidden text-sm font-semibold text-muted sm:block">Tip: press 1 to 5 on your keyboard.</p>
+                  <p className="mt-6 hidden text-sm text-muted sm:block">Tip: press 1 to 5 on your keyboard.</p>
                 </div>
               </motion.div>
             )
