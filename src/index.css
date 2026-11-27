@@ -1,51 +1,72 @@
 @import "tailwindcss";
 
-/* ---------- Design tokens ---------- */
+/* ---------- Design tokens: a playful "sticker" look ---------- */
 :root {
-  --paper: #faf7f2;
+  --paper: #fff8ec;
   --surface: #ffffff;
-  --ink: #14201b;
-  --muted: #56655d;
-  --line: #e6dfd2;
-  --brand: #1f6f54;
-  --brand-dark: #175440;
-  --brand-soft: #e4f1ea;
-  --sun: #e9a23b;
-  --sun-soft: #fcf0d9;
-  --clay: #c4694b;
-  --clay-soft: #f8e6de;
+  --ink: #1b2340;
+  --muted: #576085;
+  --line: #ebdfc8;
+  --edge: #1b2340;
+
+  --brand: #0b7a55;
+  --brand-dark: #085c40;
+  --brand-soft: #d9f4e7;
+  --sun: #f6b73c;
+  --sun-soft: #ffefc7;
+  --clay: #cf4a22;
+  --clay-soft: #ffe2d6;
+  --sky: #2f7de1;
+  --sky-soft: #dcebff;
+  --lilac: #7c5ce0;
+  --lilac-soft: #e8e0ff;
+  --pink: #d6408f;
+  --pink-soft: #ffddee;
+
   --on-brand: #ffffff;
+  --on-sun: #1b2340;
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --paper: #0e1613;
-    --surface: #15201b;
-    --ink: #eaf1ec;
-    --muted: #9fb2a7;
-    --line: #243530;
-    --brand: #4db68c;
-    --brand-dark: #6bcba2;
-    --brand-soft: #17302a;
-    --sun: #f0b25a;
-    --sun-soft: #2b2417;
-    --clay: #e08a6c;
-    --clay-soft: #2e1e18;
-    --on-brand: #08130e;
+    --paper: #12162b;
+    --surface: #1b2140;
+    --ink: #f2f0ff;
+    --muted: #a9b0d0;
+    --line: #2c3358;
+    --edge: #cfd3f5;
+
+    --brand: #3dd6a0;
+    --brand-dark: #6be5bc;
+    --brand-soft: #14382e;
+    --sun: #ffc95c;
+    --sun-soft: #3a2f12;
+    --clay: #ff8a66;
+    --clay-soft: #3d2018;
+    --sky: #6ea8ff;
+    --sky-soft: #16294d;
+    --lilac: #a892ff;
+    --lilac-soft: #2a2250;
+    --pink: #ff7cbd;
+    --pink-soft: #40203a;
+
+    --on-brand: #06231a;
+    --on-sun: #1b2340;
     color-scheme: dark;
   }
 }
 
 @theme inline {
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-sans: "Nunito", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Fredoka", "Nunito", ui-rounded, system-ui, sans-serif;
 
   --color-paper: var(--paper);
   --color-surface: var(--surface);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-line: var(--line);
+  --color-edge: var(--edge);
   --color-brand: var(--brand);
   --color-brand-dark: var(--brand-dark);
   --color-brand-soft: var(--brand-soft);
@@ -53,7 +74,14 @@
   --color-sun-soft: var(--sun-soft);
   --color-clay: var(--clay);
   --color-clay-soft: var(--clay-soft);
+  --color-sky: var(--sky);
+  --color-sky-soft: var(--sky-soft);
+  --color-lilac: var(--lilac);
+  --color-lilac-soft: var(--lilac-soft);
+  --color-pink: var(--pink);
+  --color-pink-soft: var(--pink-soft);
   --color-on-brand: var(--on-brand);
+  --color-on-sun: var(--on-sun);
 }
 
 /* ---------- Base ---------- */
@@ -65,14 +93,17 @@
     background: var(--paper);
     color: var(--ink);
     font-family: var(--font-sans);
+    font-size: 1.0625rem;
     -webkit-font-smoothing: antialiased;
     min-height: 100vh;
+    overflow-x: hidden;
   }
   h1,
   h2,
   h3 {
     font-family: var(--font-display);
-    letter-spacing: -0.015em;
+    font-weight: 600;
+    letter-spacing: -0.01em;
     color: var(--ink);
     text-wrap: balance;
   }
@@ -82,10 +113,11 @@
   :focus-visible {
     outline: 3px solid var(--brand);
     outline-offset: 3px;
-    border-radius: 6px;
+    border-radius: 8px;
   }
   ::selection {
-    background: var(--brand-soft);
+    background: var(--sun);
+    color: var(--on-sun);
   }
 }
 
@@ -102,7 +134,8 @@
   }
 }
 
-/* ---------- Components ---------- */
+/* ---------- Components (in a layer so Tailwind utilities can override them) ---------- */
+@layer components {
 .container-page {
   width: 100%;
   max-width: 72rem;
@@ -110,9 +143,17 @@
   padding-inline: 1.25rem;
 }
 
+/* A chunky outlined card with a hard offset shadow */
+.pop {
+  background: var(--surface);
+  border: 2.5px solid var(--edge);
+  border-radius: 1.5rem;
+  box-shadow: 6px 6px 0 var(--edge);
+}
+
 .card {
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: 2px solid var(--line);
   border-radius: 1.25rem;
 }
 
@@ -122,37 +163,41 @@
   justify-content: center;
   gap: 0.5rem;
   border-radius: 9999px;
-  padding: 0.85rem 1.5rem;
+  padding: 0.8rem 1.55rem;
+  font-family: var(--font-display);
   font-weight: 600;
-  font-size: 0.975rem;
+  font-size: 1.05rem;
   line-height: 1.2;
   cursor: pointer;
-  transition: transform 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
-  border: 1.5px solid transparent;
+  border: 2.5px solid var(--edge);
+  box-shadow: 4px 4px 0 var(--edge);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
   text-decoration: none;
 }
-.btn:active {
-  transform: scale(0.98);
+.btn:hover:not([disabled]) {
+  transform: translate(-1px, -1px);
+  box-shadow: 5px 5px 0 var(--edge);
+}
+.btn:active:not([disabled]) {
+  transform: translate(3px, 3px);
+  box-shadow: 1px 1px 0 var(--edge);
 }
 .btn[disabled] {
-  opacity: 0.5;
+  opacity: 0.55;
   cursor: not-allowed;
+  box-shadow: none;
 }
 .btn-primary {
   background: var(--brand);
   color: var(--on-brand);
 }
-.btn-primary:hover:not([disabled]) {
-  background: var(--brand-dark);
+.btn-sun {
+  background: var(--sun);
+  color: var(--on-sun);
 }
 .btn-ghost {
-  background: transparent;
+  background: var(--surface);
   color: var(--ink);
-  border-color: var(--line);
-}
-.btn-ghost:hover:not([disabled]) {
-  border-color: var(--brand);
-  color: var(--brand);
 }
 
 .chip {
@@ -160,80 +205,111 @@
   align-items: center;
   gap: 0.4rem;
   border-radius: 9999px;
-  padding: 0.3rem 0.8rem;
-  font-size: 0.8rem;
-  font-weight: 600;
+  padding: 0.3rem 0.85rem;
+  font-size: 0.85rem;
+  font-weight: 700;
   background: var(--brand-soft);
-  color: var(--brand);
+  color: var(--ink);
+  border: 2px solid var(--edge);
 }
 
 .eyebrow {
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
   color: var(--brand);
 }
 
 .field {
   width: 100%;
-  border: 1.5px solid var(--line);
+  border: 2.5px solid var(--edge);
   background: var(--surface);
   color: var(--ink);
-  border-radius: 0.9rem;
-  padding: 0.85rem 1rem;
-  font-size: 1rem;
+  border-radius: 1rem;
+  padding: 0.85rem 1.1rem;
+  font-size: 1.05rem;
+  font-weight: 600;
 }
 .field:focus-visible {
-  outline-offset: 1px;
-  border-color: var(--brand);
+  outline-offset: 2px;
 }
 
-.option {
+/* Answer buttons for the 1-5 scale */
+.answer {
   display: flex;
-  align-items: flex-start;
-  gap: 0.9rem;
-  width: 100%;
-  text-align: left;
-  border: 1.5px solid var(--line);
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.9rem 0.25rem 0.7rem;
+  border: 2.5px solid var(--edge);
   background: var(--surface);
-  border-radius: 1rem;
-  padding: 1rem 1.1rem;
+  border-radius: 1.25rem;
+  box-shadow: 3px 3px 0 var(--edge);
   cursor: pointer;
-  transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.15s ease;
+  transition: transform 0.15s cubic-bezier(0.3, 1.6, 0.5, 1), box-shadow 0.12s ease, background-color 0.12s ease;
 }
-.option:hover {
-  border-color: var(--brand);
-  transform: translateY(-1px);
+.answer:hover {
+  transform: translateY(-4px) rotate(-2deg);
+  box-shadow: 3px 7px 0 var(--edge);
 }
-.option[data-selected="true"] {
-  border-color: var(--brand);
-  background: var(--brand-soft);
+.answer[data-selected="true"] {
+  background: var(--sun);
+  color: var(--on-sun);
+  transform: translateY(-4px) scale(1.07) rotate(2deg);
+  box-shadow: 3px 7px 0 var(--edge);
 }
-.option-key {
-  flex: none;
-  width: 1.75rem;
-  height: 1.75rem;
-  border-radius: 0.5rem;
-  display: grid;
-  place-items: center;
-  font-size: 0.8rem;
-  font-weight: 700;
-  background: var(--paper);
-  border: 1px solid var(--line);
-  color: var(--muted);
+.answer .answer-emoji {
+  font-size: 2.1rem;
+  line-height: 1;
 }
-.option[data-selected="true"] .option-key {
-  background: var(--brand);
-  border-color: var(--brand);
-  color: var(--on-brand);
+.answer .answer-label {
+  font-size: 0.74rem;
+  font-weight: 800;
+  text-align: center;
+  line-height: 1.1;
 }
 
-/* ---------- Decorative ---------- */
-.hero-glow {
-  background:
-    radial-gradient(60rem 28rem at 85% -10%, var(--brand-soft), transparent 60%),
-    radial-gradient(40rem 22rem at 0% 0%, var(--sun-soft), transparent 55%);
+}
+
+/* ---------- Decoration ---------- */
+.marker {
+  background: linear-gradient(transparent 58%, var(--sun) 58% 90%, transparent 90%);
+  padding-inline: 0.1em;
+  border-radius: 4px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.dots {
+  background-image: radial-gradient(var(--line) 1.6px, transparent 1.6px);
+  background-size: 22px 22px;
+}
+
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(var(--r, 0deg));
+  }
+  50% {
+    transform: translateY(-12px) rotate(calc(var(--r, 0deg) + 4deg));
+  }
+}
+.float {
+  animation: float 5.5s ease-in-out infinite;
+}
+
+@keyframes wiggle {
+  0%,
+  100% {
+    transform: rotate(-6deg);
+  }
+  50% {
+    transform: rotate(6deg);
+  }
+}
+.wiggle {
+  animation: wiggle 2.4s ease-in-out infinite;
 }
 
 details > summary {
@@ -252,13 +328,18 @@ details[open] .faq-chevron {
   :root {
     --paper: #ffffff;
     --surface: #ffffff;
-    --ink: #14201b;
-    --muted: #56655d;
-    --line: #e6dfd2;
-    --brand: #1f6f54;
-    --brand-soft: #e4f1ea;
-    --sun-soft: #fcf0d9;
-    --clay-soft: #f8e6de;
+    --ink: #1b2340;
+    --muted: #576085;
+    --line: #ebdfc8;
+    --edge: #1b2340;
+    --brand: #0b7a55;
+    --brand-soft: #d9f4e7;
+    --sun: #f6b73c;
+    --sun-soft: #ffefc7;
+    --clay-soft: #ffe2d6;
+    --sky-soft: #dcebff;
+    --lilac-soft: #e8e0ff;
+    --pink-soft: #ffddee;
   }
   .no-print {
     display: none !important;
@@ -266,7 +347,16 @@ details[open] .faq-chevron {
   body {
     background: #fff;
   }
+  .pop,
   .card {
     break-inside: avoid;
+    box-shadow: none;
+  }
+}
+
+@media (max-width: 420px) {
+  .answer .answer-label {
+    font-size: 0.66rem;
+    letter-spacing: -0.01em;
   }
 }
