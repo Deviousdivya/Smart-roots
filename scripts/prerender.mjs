@@ -6,7 +6,6 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { PROGRAM_CATALOG } from "../src/data/programCatalog.ts";
-import { QUESTIONS } from "../src/data/questions.ts";
 import { TRAIT_IDS, TRAITS } from "../src/data/traits.ts";
 import { buildHeadTags, buildJsonLd, faq, pages, site } from "../src/seo/site.ts";
 
@@ -27,14 +26,14 @@ function body(route) {
   if (route === "/") {
     extra =
       `<h2>What we look at</h2><ul>${TRAIT_IDS.map((t) => `<li><strong>${esc(TRAITS[t].label)}:</strong> ${esc(TRAITS[t].blurb)}</li>`).join("")}</ul>` +
-      `<h2>Programs</h2><ul>${PROGRAM_CATALOG.map((p) => `<li><strong>${esc(p.title)}:</strong> ${esc(p.bestFor)}</li>`).join("")}</ul>` +
+      `<h2>Four learning styles</h2><ul>${PROGRAM_CATALOG.map((p) => `<li><strong>${esc(p.archetype)}:</strong> ${esc(p.learnsBest)}</li>`).join("")}</ul>` +
       `<h2>Frequently asked questions</h2>${faq.map((f) => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join("")}`;
   } else if (route === "/assessment") {
-    extra = `<h2>The ${QUESTIONS.length} questions cover</h2><ul>${TRAIT_IDS.map((t) => `<li>${esc(TRAITS[t].label)}</li>`).join("")}</ul>`;
+    extra = `<h2>Six quick questions, one for each superpower</h2><ul>${TRAIT_IDS.map((t) => `<li>${esc(TRAITS[t].label)}: ${esc(TRAITS[t].blurb)}</li>`).join("")}</ul>`;
   } else if (route === "/programs") {
     extra = PROGRAM_CATALOG.map(
       (p) =>
-        `<h2 id="${p.slug}">${esc(p.title)}</h2><p>${esc(p.tagline)}. ${esc(p.description)}</p><p>Best for: ${esc(p.bestFor)}</p><ul>${p.activities.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>`,
+        `<h2 id="${p.slug}">${esc(p.archetype)}</h2><p>${esc(p.blurb.replace("{name}", "Your child"))}</p><p>Learns best with: ${esc(p.learnsBest)}</p><p>Program: ${esc(p.title)}. ${esc(p.description)}</p><ul>${p.activities.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>`,
     ).join("");
   }
 
