@@ -1,11 +1,11 @@
 import { QUESTIONS } from "../data/questions";
-import { TRAIT_IDS, TRAITS, type TraitId, type TraitScores } from "../data/traits";
+import { TRAIT_IDS, type TraitId, type TraitScores } from "../data/traits";
 import { gradeToNumber, predict, type ChildProfile, type Prediction } from "../ml/predict";
 
 export interface Session {
   childName: string;
   grade: string;
-  /** Chosen option index for each answered question id. */
+  /** The 1-5 answer for each question, keyed by question id (the trait id). */
   answers: Record<string, number>;
 }
 
@@ -15,17 +15,18 @@ export interface AssessmentResult {
   prediction: Prediction;
 }
 
+const validAnswer = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 5;
+
 export function isComplete(answers: Record<string, number>): boolean {
-  return QUESTIONS.every((q) => Number.isInteger(answers[q.id]) && answers[q.id] >= 0 && answers[q.id] < q.options.length);
+  return QUESTIONS.every((q) => validAnswer(answers[q.id]));
 }
 
-/** Average each trait's answers into the model's 1-5 rating (halves round up). */
+/** Each answer is already the 1-5 rating the model was trained on. */
 export function scoreTraits(answers: Record<string, number>): TraitScores {
   const out = {} as TraitScores;
   for (const trait of TRAIT_IDS) {
-    const scores = QUESTIONS.filter((q) => q.trait === trait).map((q) => q.options[answers[q.id]].score);
-    const average = scores.reduce((a, b) => a + b, 0) / scores.length;
-    out[trait] = Math.min(5, Math.max(1, Math.floor(average + 0.5)));
+    const v = answers[trait];
+    out[trait] = validAnswer(v) ? v : 3;
   }
   return out;
 }
@@ -59,6 +60,7 @@ export function strengthsOf(traits: TraitScores): { items: TraitId[]; relative: 
   return strong.length > 0 ? { items: strong, relative: false } : { items: ranked.slice(0, 1), relative: true };
 }
 
+/** The one or two traits most worth nurturing (rated 3 or below, and not a strength). */
 export function growthOf(traits: TraitScores): TraitId[] {
   const strong = new Set(strengthsOf(traits).items);
   return [...rankTraits(traits)]
@@ -68,22 +70,28 @@ export function growthOf(traits: TraitScores): TraitId[] {
 }
 
 export function levelWord(score: number): string {
-  return ["", "Emerging", "Developing", "Capable", "Strong", "Exceptional"][score] ?? "";
+  return ["", "Just starting", "Growing", "Steady", "Strong", "Superstar"][score] ?? "";
 }
 
-export function traitLabel(id: TraitId): string {
-  return TRAITS[id].label;
+/** Plain-language description of how clear the match is. */
+export function matchWords(prediction: Prediction): { label: string; detail: string } {
+  const second = prediction.ranking[1];
+  if (prediction.confidence === "high") return { label: "Strong match", detail: "The answers point clearly in one direction." };
+  if (prediction.confidence === "moderate") return { label: "Good match", detail: `${second.program} is a close second.` };
+  return { label: "A close call", detail: `Also fits ${second.program}. More than one path could work well.` };
 }
 
 // ---------- Session persistence (kept per tab so a refresh never loses progress) ----------
-const KEY = "smartroots:session:v1";
+const KEY = "smartroots:session:v2";
 
 export function loadSession(): Session | null {
   try {
     const raw = sessionStorage.getItem(KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Session;
-    if (typeof parsed.childName !== "string" || typeof parsed.grade !== "string" || typeof parsed.answers !== "object") return null;
+    if (typeof parsed.childName !== "string" || typeof parsed.grade !== "string" || typeof parsed.answers !== "object" || parsed.answers === null) {
+      return null;
+    }
     return parsed;
   } catch {
     return null;
@@ -106,3 +114,5 @@ export function clearSession(): void {
     /* ignore */
   }
 }
+
+export const SAVED_FLAG = `${KEY}:saved`;
