@@ -1,15 +1,24 @@
-import type { TraitId, TraitScores } from "./traits";
+import type { Tone, TraitId, TraitScores } from "./traits";
 
-/** Pure data (no React). Titles must match the model's class names exactly. */
+/** Pure data (no React). `title` must match the model's class names exactly. */
 export interface ProgramCatalogItem {
   slug: string;
+  /** Model class name, also the real program name. */
   title: string;
+  /** Friendly learner type shown on the result. */
+  archetype: string;
+  emoji: string;
+  tone: Tone;
+  /** One warm sentence about the child. `{name}` is replaced when shown. */
+  blurb: string;
+  /** How this kind of learner does best. */
+  learnsBest: string;
   tagline: string;
   description: string;
   bestFor: string;
   activities: string[];
   favours: TraitId[];
-  /** A typical child for this program, used for the radar on the programs page. */
+  /** A typical child for this program, used for the bars on the programs page. */
   typical: TraitScores;
 }
 
@@ -17,6 +26,11 @@ export const PROGRAM_CATALOG: ProgramCatalogItem[] = [
   {
     slug: "elite-scholars",
     title: "Elite Scholars Program",
+    archetype: "The Deep Thinker",
+    emoji: "🧠",
+    tone: "lilac",
+    blurb: "{name} loves a big challenge and can stay locked in on it. Numbers and science puzzles light them up.",
+    learnsBest: "Tough problems, projects to dig into and room to go deep.",
     tagline: "Depth and pace for advanced learners",
     description:
       "An intensive track for advanced learners focusing on competitive mathematics and cutting-edge science research projects.",
@@ -32,6 +46,11 @@ export const PROGRAM_CATALOG: ProgramCatalogItem[] = [
   {
     slug: "innovation-design-lab",
     title: "Innovation & Design Lab",
+    archetype: "The Little Inventor",
+    emoji: "🔧",
+    tone: "sun",
+    blurb: "{name} is endlessly curious and learns by making, testing and tinkering with their own ideas.",
+    learnsBest: "Hands-on projects, open-ended challenges and plenty of “what if?”",
     tagline: "Build, test and invent",
     description:
       "Perfect for creative explorers. Combines STEM education with hands-on robotics and digital design.",
@@ -47,6 +66,11 @@ export const PROGRAM_CATALOG: ProgramCatalogItem[] = [
   {
     slug: "collaborative-leaders",
     title: "Collaborative Leaders Track",
+    archetype: "The Team Captain",
+    emoji: "🤝",
+    tone: "pink",
+    blurb: "{name} shines with other people: sharing ideas, leading games and cheering friends on.",
+    learnsBest: "Group projects, talking ideas through and helping others learn.",
     tagline: "Learn with and through people",
     description:
       "Focuses on soft skills alongside core academics. Develops emotional intelligence and team project management.",
@@ -62,6 +86,11 @@ export const PROGRAM_CATALOG: ProgramCatalogItem[] = [
   {
     slug: "foundation-mastery",
     title: "Foundation Mastery Course",
+    archetype: "The Steady Builder",
+    emoji: "🧱",
+    tone: "brand",
+    blurb: "{name} grows best one step at a time. With the right pace and lots of encouragement, confidence builds fast.",
+    learnsBest: "Small steps, clear routines and plenty of praise for progress.",
     tagline: "Strong basics, growing confidence",
     description:
       "Strengthens core academic pillars while building confidence and study habits in a supportive environment.",
