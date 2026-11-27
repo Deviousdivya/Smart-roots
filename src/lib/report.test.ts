@@ -43,7 +43,7 @@ test("report names the program and match strength", () => {
   const parsed = parsePayload(valid);
   if (!parsed.ok) throw new Error("unexpected");
   const { subject, html } = buildReport(parsed.value);
-  assert.ok(subject.includes("Aarav"));
+  assert.ok(subject.includes("Aarav") && subject.includes("The Little Inventor"));
   assert.ok(html.includes("Innovation &amp; Design Lab"));
   assert.ok(html.includes("66%"));
 });
@@ -55,7 +55,7 @@ test("escapeHtml handles all five special characters", () => {
 test("the API's self-contained data copy matches src/data", () => {
   assert.deepEqual(
     PROGRAMS,
-    PROGRAM_CATALOG.map((p) => ({ title: p.title, description: p.description })),
+    PROGRAM_CATALOG.map((p) => ({ title: p.title, description: p.description, archetype: p.archetype, emoji: p.emoji, blurb: p.blurb, learnsBest: p.learnsBest })),
   );
   for (const id of TRAIT_IDS) {
     assert.deepEqual(API_TRAITS[id], { label: TRAITS[id].label, strength: TRAITS[id].strength, nurture: TRAITS[id].nurture });

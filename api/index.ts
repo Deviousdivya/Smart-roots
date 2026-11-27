@@ -7,22 +7,38 @@ import dotenv from "dotenv";
 const TRAIT_IDS = ["math", "science", "language", "focus", "curiosity", "social"] as const;
 export type TraitId = (typeof TRAIT_IDS)[number];
 
-export const PROGRAMS: { title: string; description: string }[] = [
+export const PROGRAMS: { title: string; description: string; archetype: string; emoji: string; blurb: string; learnsBest: string }[] = [
   {
     "title": "Elite Scholars Program",
-    "description": "An intensive track for advanced learners focusing on competitive mathematics and cutting-edge science research projects."
+    "description": "An intensive track for advanced learners focusing on competitive mathematics and cutting-edge science research projects.",
+    "archetype": "The Deep Thinker",
+    "emoji": "🧠",
+    "blurb": "{name} loves a big challenge and can stay locked in on it. Numbers and science puzzles light them up.",
+    "learnsBest": "Tough problems, projects to dig into and room to go deep."
   },
   {
     "title": "Innovation & Design Lab",
-    "description": "Perfect for creative explorers. Combines STEM education with hands-on robotics and digital design."
+    "description": "Perfect for creative explorers. Combines STEM education with hands-on robotics and digital design.",
+    "archetype": "The Little Inventor",
+    "emoji": "🔧",
+    "blurb": "{name} is endlessly curious and learns by making, testing and tinkering with their own ideas.",
+    "learnsBest": "Hands-on projects, open-ended challenges and plenty of “what if?”"
   },
   {
     "title": "Collaborative Leaders Track",
-    "description": "Focuses on soft skills alongside core academics. Develops emotional intelligence and team project management."
+    "description": "Focuses on soft skills alongside core academics. Develops emotional intelligence and team project management.",
+    "archetype": "The Team Captain",
+    "emoji": "🤝",
+    "blurb": "{name} shines with other people: sharing ideas, leading games and cheering friends on.",
+    "learnsBest": "Group projects, talking ideas through and helping others learn."
   },
   {
     "title": "Foundation Mastery Course",
-    "description": "Strengthens core academic pillars while building confidence and study habits in a supportive environment."
+    "description": "Strengthens core academic pillars while building confidence and study habits in a supportive environment.",
+    "archetype": "The Steady Builder",
+    "emoji": "🧱",
+    "blurb": "{name} grows best one step at a time. With the right pace and lots of encouragement, confidence builds fast.",
+    "learnsBest": "Small steps, clear routines and plenty of praise for progress."
   }
 ];
 
@@ -142,27 +158,27 @@ export function buildReport(p: ReportPayload): { subject: string; html: string }
 <div style="max-width:600px;margin:0 auto;padding:24px">
   <div style="background:#1f6f54;color:#fff;border-radius:16px 16px 0 0;padding:28px 24px">
     <div style="font-size:13px;letter-spacing:.12em;text-transform:uppercase;opacity:.85">Smartroots Discovery</div>
-    <h1 style="margin:8px 0 0;font-size:26px;line-height:1.2">${escapeHtml(p.childName)}'s smart root</h1>
+    <h1 style="margin:8px 0 0;font-size:28px;line-height:1.2">${program.emoji} ${escapeHtml(p.childName)} is ${escapeHtml(program.archetype)}</h1>
     <div style="opacity:.9;margin-top:4px">${escapeHtml(p.grade)}</div>
   </div>
   <div style="background:#fff;border:1px solid #e6dfd2;border-top:0;border-radius:0 0 16px 16px;padding:24px">
-    <p style="margin:0 0 16px">Hello ${escapeHtml(p.parentName)}, here is the strengths profile you asked for.</p>
+    <p style="margin:0 0 8px">Hello ${escapeHtml(p.parentName)}, here is the learning-style result you asked for.</p><p style="margin:0 0 16px;color:#56655d">${escapeHtml(program.blurb.replace("{name}", p.childName))}</p>
     <div style="background:#e4f1ea;border-radius:12px;padding:18px">
-      <div style="font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#1f6f54;font-weight:700">Best-fit program</div>
+      <div style="font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#1f6f54;font-weight:700">Best learning path</div>
       <div style="font-size:22px;font-weight:700;margin:4px 0">${escapeHtml(program.title)}</div>
       <div style="color:#56655d">${escapeHtml(program.description)}</div>
       <div style="margin-top:10px;font-weight:600">Match strength: ${pct}%</div>
       ${p.runnerUp && p.probability - p.runnerUp.probability < 0.3 ? `<div style="margin-top:6px;color:#56655d">A close second: ${escapeHtml(p.runnerUp.program)} (${Math.round(p.runnerUp.probability * 100)}%).</div>` : ""}
     </div>
-    <h2 style="font-size:18px;margin:24px 0 8px">Trait ratings</h2>
+    <h2 style="font-size:18px;margin:24px 0 8px">Superpowers at a glance</h2>
     <table style="width:100%;border-collapse:collapse">${rows}</table>
-    ${strengths.length ? `<h2 style="font-size:18px;margin:24px 0 8px">Strengths</h2><ul style="padding-left:18px;margin:0">${list(strengths, "strength")}</ul>` : ""}
-    ${growth.length ? `<h2 style="font-size:18px;margin:24px 0 8px">Room to grow</h2><ul style="padding-left:18px;margin:0">${list(growth, "nurture")}</ul>` : ""}
+    ${strengths.length ? `<h2 style="font-size:18px;margin:24px 0 8px">Superpowers</h2><ul style="padding-left:18px;margin:0">${list(strengths, "strength")}</ul>` : ""}
+    ${growth.length ? `<h2 style="font-size:18px;margin:24px 0 8px">Grow next</h2><ul style="padding-left:18px;margin:0">${list(growth, "nurture")}</ul>` : ""}
     <p style="margin:24px 0 0;font-size:12px;color:#56655d;line-height:1.5">This is guidance based on a parent's observations, not a diagnosis or an exam. The recommendation comes from a model trained on a synthetic dataset built from program criteria.</p>
   </div>
 </div></body></html>`;
 
-  return { subject: `${p.childName}'s strengths profile from Smartroots`, html };
+  return { subject: `${p.childName} is ${program.archetype}: result from Smartroots`, html };
 }
 
 dotenv.config();
