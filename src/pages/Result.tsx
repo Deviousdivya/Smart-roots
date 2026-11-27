@@ -1,19 +1,23 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { motion, useReducedMotion } from "motion/react";
-import { CheckCircle2, Download, Lightbulb, LogIn, Mail, RotateCcw, Sprout, TrendingUp } from "lucide-react";
+import { CheckCircle2, Download, LogIn, Mail, RotateCcw } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
-import { RadarChart } from "../components/RadarChart";
-import { PROGRAM_ICONS, TRAIT_ICONS } from "../components/icons";
+import { ArchetypeCard } from "../components/ArchetypeCard";
+import { Confetti } from "../components/Confetti";
+import { PowerBars } from "../components/PowerBars";
+import { TONE } from "../components/tones";
 import { getProgram } from "../data/programCatalog";
-import { TRAIT_IDS, TRAITS } from "../data/traits";
+import { TRAITS } from "../data/traits";
 import {
+  SAVED_FLAG,
   clearSession,
   computeResult,
   growthOf,
   isComplete,
   levelWord,
   loadSession,
+  matchWords,
   strengthsOf,
   type AssessmentResult,
   type Session,
@@ -22,24 +26,8 @@ import { sendEmailReport } from "../lib/emailReport";
 import { saveToRegistry } from "../lib/registry";
 import { useSeo } from "../seo/useSeo";
 
-function Meter({ value, label }: { value: number; label: string }) {
-  const pct = Math.round(value * 100);
-  const shown = pct === 0 && value > 0 ? "<1%" : `${pct}%`;
-  return (
-    <div>
-      <div className="mb-1.5 flex items-baseline justify-between gap-3 text-sm">
-        <span className="font-medium">{label}</span>
-        <span className="font-semibold tabular-nums">{shown}</span>
-      </div>
-      <div className="h-2.5 overflow-hidden rounded-full bg-line" role="presentation">
-        <div className="h-full rounded-full bg-brand" style={{ width: `${pct}%` }} />
-      </div>
-    </div>
-  );
-}
-
 export default function Result() {
-  useSeo("/result", { noindex: true, title: "Your child's strengths profile | Smartroots Discovery" });
+  useSeo("/result", { noindex: true, title: "Your child's learning style | Smartroots" });
   const session = useMemo<Session | null>(() => {
     const s = loadSession();
     return s && isComplete(s.answers) && s.childName.trim().length >= 2 ? s : null;
@@ -49,6 +37,8 @@ export default function Result() {
   return <ResultView session={session} />;
 }
 
+const REVEALED = "smartroots:revealed";
+
 function ResultView({ session }: { session: Session }) {
   const navigate = useNavigate();
   const reduce = useReducedMotion();
@@ -56,19 +46,28 @@ function ResultView({ session }: { session: Session }) {
   const result: AssessmentResult = useMemo(() => computeResult(session), [session]);
   const { prediction, traits } = result;
   const program = getProgram(prediction.program);
-  const ProgramIcon = PROGRAM_ICONS[program.slug];
   const strengths = strengthsOf(traits);
   const growth = growthOf(traits);
-  const runnerUp = prediction.ranking[1];
-  const close = prediction.confidence !== "high";
+  const match = matchWords(prediction);
+  const name = session.childName;
+
+  // Confetti on the first reveal only, not on every refresh.
+  const [burst] = useState(() => {
+    try {
+      if (sessionStorage.getItem(REVEALED) === "1") return false;
+      sessionStorage.setItem(REVEALED, "1");
+    } catch {
+      /* ignore */
+    }
+    return true;
+  });
 
   // Best-effort save for signed-in parents. It never blocks or hides the result.
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "failed">("idle");
   useEffect(() => {
     if (!user) return;
-    const flag = "smartroots:session:v1:saved";
     try {
-      if (sessionStorage.getItem(flag) === "1") {
+      if (sessionStorage.getItem(SAVED_FLAG) === "1") {
         setSaveState("saved");
         return;
       }
@@ -80,7 +79,7 @@ function ResultView({ session }: { session: Session }) {
       .then(() => {
         setSaveState("saved");
         try {
-          sessionStorage.setItem(flag, "1");
+          sessionStorage.setItem(SAVED_FLAG, "1");
         } catch {
           /* ignore */
         }
@@ -90,7 +89,6 @@ function ResultView({ session }: { session: Session }) {
 
   const [signInError, setSignInError] = useState<string | null>(null);
 
-  // Email report
   const [mail, setMail] = useState({ parentName: user?.displayName ?? "", email: user?.email ?? "", website: "" });
   const [mailState, setMailState] = useState<"idle" | "sending" | "sent" | "error">("idle");
   const [mailError, setMailError] = useState("");
@@ -105,215 +103,209 @@ function ResultView({ session }: { session: Session }) {
     }
   };
 
-  const fade = (delay = 0) =>
-    reduce ? {} : { initial: { opacity: 0, y: 18 }, animate: { opacity: 1, y: 0 }, transition: { delay, duration: 0.5 } };
+  const pop = (delay: number) =>
+    reduce ? {} : { initial: { opacity: 0, y: 28, scale: 0.97 }, animate: { opacity: 1, y: 0, scale: 1 }, transition: { delay, duration: 0.5, ease: [0.3, 1.4, 0.5, 1] as const } };
 
   return (
-    <div className="container-page max-w-5xl py-10 sm:py-14">
-      <motion.header {...fade()}>
-        <p className="eyebrow">{session.grade} · Strengths profile</p>
-        <h1 className="mt-3 text-4xl font-semibold sm:text-5xl">{session.childName}'s smart root</h1>
-        <p className="mt-3 max-w-2xl text-lg text-muted">
-          Here is what {session.childName} is naturally good at, where to nurture growth, and the learning path that fits best.
-        </p>
-      </motion.header>
+    <div className="dots">
+      {burst && <Confetti />}
+      <div className="container-page max-w-4xl py-10 sm:py-14">
+        <motion.header {...pop(0)} className="text-center">
+          <p className="eyebrow">{session.grade} · from your 6 answers</p>
+          <h1 className="mt-2 text-4xl font-bold sm:text-5xl">
+            Meet <span className="marker">{name}</span>! 🎉
+          </h1>
+        </motion.header>
 
-      {/* Recommendation */}
-      <motion.section {...fade(0.08)} aria-labelledby="rec-title" className="card mt-8 overflow-hidden">
-        <div className="grid gap-0 md:grid-cols-[1.25fr_1fr]">
-          <div className="p-6 sm:p-9">
-            <p className="eyebrow">Best-fit program</p>
-            <h2 id="rec-title" className="mt-3 flex items-center gap-3 text-3xl font-semibold sm:text-4xl">
-              <span className="grid h-12 w-12 flex-none place-items-center rounded-2xl bg-brand-soft text-brand">
-                <ProgramIcon size={26} />
-              </span>
-              {prediction.program}
-            </h2>
-            <p className="mt-4 text-lg leading-relaxed text-muted">{program.description}</p>
-            <p className="mt-3 leading-relaxed">{program.bestFor}</p>
-
-            <div className="mt-6 max-w-md">
-              <Meter value={prediction.probability} label="Match strength" />
+        {/* The reveal */}
+        <motion.div {...pop(reduce ? 0 : 0.25)} className="mt-8">
+          <ArchetypeCard program={program} name={name} kicker={`${name}'s learning style is…`} size="lg">
+            <div className="mt-6 rounded-2xl border-2 border-edge bg-surface p-4">
+              <p className="font-display text-lg font-semibold">🌱 {name} learns best with</p>
+              <p className="mt-1">{program.learnsBest}</p>
             </div>
+          </ArchetypeCard>
+        </motion.div>
 
-            {prediction.factors.length > 0 && (
-              <div className="mt-6">
-                <p className="text-sm font-semibold">Why this match</p>
-                <ul className="mt-2 flex flex-wrap gap-2">
-                  {prediction.factors.map((f) => (
-                    <li key={f.feature} className="chip">{f.label}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
+        {/* Superpowers */}
+        <motion.section {...pop(reduce ? 0 : 0.5)} aria-labelledby="powers" className="mt-12">
+          <h2 id="powers" className="text-3xl font-bold sm:text-4xl">
+            {strengths.relative ? `${name}'s brightest spark` : `${name}'s superpowers`} ✨
+          </h2>
+          <ul className="mt-5 grid gap-5 sm:grid-cols-2">
+            {strengths.items.map((id) => {
+              const t = TRAITS[id];
+              return (
+                <li key={id} className={`pop flex gap-4 p-5 ${TONE[t.tone].soft}`} style={{ boxShadow: "4px 4px 0 var(--edge)" }}>
+                  <span className="grid h-16 w-16 flex-none place-items-center rounded-2xl border-[2.5px] border-edge bg-surface text-4xl" aria-hidden="true">
+                    {t.emoji}
+                  </span>
+                  <div>
+                    <h3 className="text-2xl font-semibold">
+                      {t.label} <span className="text-base font-bold text-muted">· {levelWord(traits[id])}</span>
+                    </h3>
+                    <p className="mt-1 leading-relaxed">{t.strength}</p>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </motion.section>
 
-            {close && runnerUp && (
-              <p className="mt-6 rounded-xl bg-sun-soft p-4 text-sm leading-relaxed">
-                <strong>A close call.</strong> {session.childName} also fits{" "}
-                <strong>{runnerUp.program}</strong> ({Math.round(runnerUp.probability * 100)}%). More than one path could work well.
-              </p>
-            )}
+        {/* All six at a glance + grow next */}
+        <section className="mt-12 grid gap-6 md:grid-cols-2" aria-label="Details">
+          <div className="pop p-6" style={{ boxShadow: "4px 4px 0 var(--edge)" }}>
+            <h2 className="text-2xl font-bold">All six at a glance</h2>
+            <div className="mt-5">
+              <PowerBars values={traits} />
+            </div>
           </div>
 
-          <div className="flex flex-col items-center justify-center border-t border-line bg-paper p-6 md:border-l md:border-t-0">
-            <RadarChart values={traits} size={300} />
-            <table className="sr-only">
-              <caption>{session.childName}'s trait ratings out of 5</caption>
-              <tbody>
-                {TRAIT_IDS.map((t) => (
-                  <tr key={t}><th scope="row">{TRAITS[t].label}</th><td>{traits[t]}</td></tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </motion.section>
-
-      {/* Traits */}
-      <motion.section {...fade(0.14)} aria-labelledby="traits-title" className="mt-10">
-        <h2 id="traits-title" className="text-2xl font-semibold sm:text-3xl">Strengths and growth areas</h2>
-        <div className="mt-5 grid gap-5 md:grid-cols-2">
-          <div className="card p-6">
-            <h3 className="flex items-center gap-2 text-lg font-semibold">
-              <TrendingUp size={20} className="text-brand" aria-hidden="true" />
-              {strengths.relative ? "Relative strength" : "Strengths"}
-            </h3>
-            <ul className="mt-4 space-y-4">
-              {strengths.items.map((t) => {
-                const T = TRAIT_ICONS[t];
-                return (
-                  <li key={t} className="flex gap-3">
-                    <span className="grid h-10 w-10 flex-none place-items-center rounded-xl bg-brand-soft text-brand"><T size={20} /></span>
-                    <div>
-                      <p className="font-semibold">{TRAITS[t].label} <span className="font-normal text-muted">· {levelWord(traits[t])}</span></p>
-                      <p className="text-sm leading-relaxed text-muted">{TRAITS[t].strength}</p>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-          <div className="card p-6">
-            <h3 className="flex items-center gap-2 text-lg font-semibold">
-              <Sprout size={20} className="text-clay" aria-hidden="true" /> Room to grow
-            </h3>
+          <div className="pop flex flex-col p-6" style={{ boxShadow: "4px 4px 0 var(--edge)" }}>
+            <h2 className="text-2xl font-bold">🌱 Grow next</h2>
             {growth.length === 0 ? (
-              <p className="mt-4 leading-relaxed text-muted">
-                No area stands out as needing extra support. Keep offering varied challenges so every strength keeps growing.
+              <p className="mt-4 text-lg leading-relaxed">
+                Nothing needs extra help right now. Keep offering new challenges so every strength keeps growing.
               </p>
             ) : (
-              <ul className="mt-4 space-y-4">
-                {growth.map((t) => {
-                  const T = TRAIT_ICONS[t];
+              <ul className="mt-4 space-y-5">
+                {growth.slice(0, 1).map((id) => {
+                  const t = TRAITS[id];
                   return (
-                    <li key={t} className="flex gap-3">
-                      <span className="grid h-10 w-10 flex-none place-items-center rounded-xl bg-clay-soft text-clay"><T size={20} /></span>
-                      <div>
-                        <p className="font-semibold">{TRAITS[t].label} <span className="font-normal text-muted">· {levelWord(traits[t])}</span></p>
-                        <p className="text-sm leading-relaxed text-muted">{TRAITS[t].nurture}</p>
-                        <p className="mt-1 flex gap-1.5 text-sm leading-relaxed"><Lightbulb size={15} className="mt-0.5 flex-none text-sun" aria-hidden="true" />{TRAITS[t].tip}</p>
-                      </div>
+                    <li key={id}>
+                      <p className="flex items-center gap-2 font-display text-xl font-semibold">
+                        <span className={`grid h-10 w-10 place-items-center rounded-xl border-2 border-edge text-xl ${TONE[t.tone].soft}`} aria-hidden="true">{t.emoji}</span>
+                        {t.label}
+                      </p>
+                      <p className="mt-2 leading-relaxed">{t.nurture}</p>
+                      <p className="mt-3 rounded-2xl bg-sun-soft p-4 leading-relaxed">
+                        <strong>Try this week:</strong> {t.tip}
+                      </p>
                     </li>
                   );
                 })}
               </ul>
             )}
-          </div>
-        </div>
-      </motion.section>
-
-      {/* All programs */}
-      <motion.section {...fade(0.2)} aria-labelledby="all-title" className="card mt-10 p-6 sm:p-8">
-        <h2 id="all-title" className="text-2xl font-semibold">How every program compares</h2>
-        <div className="mt-5 grid gap-4 md:grid-cols-2 md:gap-x-10">
-          {prediction.ranking.map((r) => (
-            <Meter key={r.program} value={r.probability} label={r.program} />
-          ))}
-        </div>
-      </motion.section>
-
-      {/* Actions */}
-      <section className="no-print mt-10 grid gap-5 lg:grid-cols-[1.2fr_1fr]" aria-label="Save and share">
-        <form onSubmit={submitMail} className="card p-6 sm:p-8">
-          <h2 className="flex items-center gap-2 text-xl font-semibold"><Mail size={20} className="text-brand" aria-hidden="true" /> Email me this report</h2>
-          <p className="mt-2 text-sm text-muted">We send one email with this result. We use your address only to send this report.</p>
-          {mailState === "sent" ? (
-            <p role="status" className="mt-5 flex items-center gap-2 rounded-xl bg-brand-soft p-4 font-medium text-brand">
-              <CheckCircle2 size={20} /> Sent. Please check your inbox (and spam folder).
-            </p>
-          ) : (
-            <div className="mt-5 grid gap-4 sm:grid-cols-2">
-              <div>
-                <label htmlFor="parentName" className="mb-1.5 block text-sm font-semibold">Your name</label>
-                <input id="parentName" className="field" required maxLength={100} autoComplete="name" value={mail.parentName} onChange={(e) => setMail({ ...mail, parentName: e.target.value })} />
-              </div>
-              <div>
-                <label htmlFor="email" className="mb-1.5 block text-sm font-semibold">Email address</label>
-                <input id="email" type="email" className="field" required maxLength={200} autoComplete="email" value={mail.email} onChange={(e) => setMail({ ...mail, email: e.target.value })} />
-              </div>
-              {/* Honeypot: hidden from people, tempting to bots */}
-              <div className="hidden" aria-hidden="true">
-                <label>Website<input tabIndex={-1} autoComplete="off" value={mail.website} onChange={(e) => setMail({ ...mail, website: e.target.value })} /></label>
-              </div>
-              <div className="sm:col-span-2">
-                <button type="submit" className="btn btn-primary" disabled={mailState === "sending"}>
-                  {mailState === "sending" ? "Sending…" : "Send the report"}
-                </button>
-                {mailState === "error" && <p role="alert" className="mt-3 text-sm font-medium text-clay">{mailError}</p>}
-              </div>
-            </div>
-          )}
-        </form>
-
-        <div className="card flex flex-col gap-3 p-6 sm:p-8">
-          <h2 className="text-xl font-semibold">More options</h2>
-          <button type="button" className="btn btn-ghost justify-start" onClick={() => window.print()}>
-            <Download size={18} /> Save as PDF
-          </button>
-          <button
-            type="button"
-            className="btn btn-ghost justify-start"
-            onClick={() => {
-              clearSession();
-              navigate("/assessment");
-            }}
-          >
-            <RotateCcw size={18} /> Retake for another child
-          </button>
-          <Link to="/programs" className="btn btn-ghost justify-start">Explore all programs</Link>
-
-          <div className="mt-2 border-t border-line pt-4 text-sm">
-            {user ? (
-              <>
-                <p className="text-muted" role="status">
-                  Signed in as <strong className="text-ink">{user.email}</strong>.{" "}
-                  {saveState === "saving" && "Saving to your registry…"}
-                  {saveState === "saved" && "Saved to your registry."}
-                  {saveState === "failed" && "We could not save to the registry just now. Your results above are unaffected."}
-                </p>
-                <button type="button" className="mt-2 font-medium text-brand underline" onClick={() => logout()}>Sign out</button>
-              </>
-            ) : (
-              <>
-                <p className="text-muted">Optional: sign in with Google to keep this result in your private registry.</p>
-                <button
-                  type="button"
-                  className="btn btn-ghost mt-3 !py-2.5 !text-sm"
-                  onClick={async () => setSignInError(await login())}
-                >
-                  <LogIn size={16} /> Sign in with Google
-                </button>
-                {signInError && <p role="alert" className="mt-2 text-sm font-medium text-clay">{signInError}</p>}
-              </>
+            {growth.length > 1 && (
+              <p className="mt-4 text-muted">
+                Later: {TRAITS[growth[1]].emoji} {TRAITS[growth[1]].label}. {TRAITS[growth[1]].nurture}
+              </p>
             )}
           </div>
-        </div>
-      </section>
+        </section>
 
-      <p className="mt-10 text-sm leading-relaxed text-muted">
-        This profile is guidance based on a parent's observations, not a diagnosis or an exam. The recommendation comes from a model
-        trained on a synthetic dataset built from our program criteria.
-      </p>
+        {/* Best learning path */}
+        <section className="pop mt-12 p-6 sm:p-8" aria-labelledby="path" style={{ boxShadow: "4px 4px 0 var(--edge)" }}>
+          <p className="eyebrow">Best learning path</p>
+          <h2 id="path" className="mt-1 text-3xl font-bold">{program.title}</h2>
+          <p className="mt-3 text-lg leading-relaxed">{program.description}</p>
+          <div className="mt-5 flex flex-wrap items-center gap-3">
+            <span className="chip !bg-sun !text-on-sun">{match.label}</span>
+            <span className="font-semibold text-muted">{match.detail}</span>
+          </div>
+          {prediction.factors.length > 0 && (
+            <p className="mt-4 font-semibold text-muted">
+              Mostly because of:{" "}
+              {prediction.factors.map((f) => f.label).join(", ")}
+            </p>
+          )}
+          <ul className="mt-5 grid gap-2 sm:grid-cols-3">
+            {program.activities.map((a) => (
+              <li key={a} className="rounded-2xl border-2 border-line bg-paper p-3 text-[0.95rem] font-semibold">
+                {a}
+              </li>
+            ))}
+          </ul>
+          <Link to="/programs" className="mt-6 inline-block font-bold text-brand underline underline-offset-4">
+            Compare all learner types
+          </Link>
+        </section>
+
+        {/* Take it with you */}
+        <section className="no-print mt-12 grid gap-6 lg:grid-cols-[1.2fr_1fr]" aria-label="Save and share">
+          <form onSubmit={submitMail} className="pop p-6 sm:p-8" style={{ boxShadow: "4px 4px 0 var(--edge)" }}>
+            <h2 className="flex items-center gap-2 text-2xl font-bold">
+              <Mail size={22} aria-hidden="true" /> Email me {name}'s result
+            </h2>
+            <p className="mt-2 text-muted">One email with this result. We use your address only to send it.</p>
+            {mailState === "sent" ? (
+              <p role="status" className="mt-5 flex items-center gap-2 rounded-2xl border-2 border-edge bg-brand-soft p-4 font-bold">
+                <CheckCircle2 size={22} /> Sent! Check your inbox (and spam folder).
+              </p>
+            ) : (
+              <div className="mt-5 grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="parentName" className="mb-1.5 block font-display text-base font-semibold">Your name</label>
+                  <input id="parentName" className="field" required maxLength={100} autoComplete="name" value={mail.parentName} onChange={(e) => setMail({ ...mail, parentName: e.target.value })} />
+                </div>
+                <div>
+                  <label htmlFor="email" className="mb-1.5 block font-display text-base font-semibold">Email address</label>
+                  <input id="email" type="email" className="field" required maxLength={200} autoComplete="email" value={mail.email} onChange={(e) => setMail({ ...mail, email: e.target.value })} />
+                </div>
+                {/* Honeypot: hidden from people, tempting to bots */}
+                <div className="hidden" aria-hidden="true">
+                  <label>Website<input tabIndex={-1} autoComplete="off" value={mail.website} onChange={(e) => setMail({ ...mail, website: e.target.value })} /></label>
+                </div>
+                <div className="sm:col-span-2">
+                  <button type="submit" className="btn btn-primary" disabled={mailState === "sending"}>
+                    {mailState === "sending" ? "Sending…" : "Send it"}
+                  </button>
+                  {mailState === "error" && <p role="alert" className="mt-3 font-bold text-clay">{mailError}</p>}
+                </div>
+              </div>
+            )}
+          </form>
+
+          <div className="pop flex flex-col gap-3 p-6 sm:p-8" style={{ boxShadow: "4px 4px 0 var(--edge)" }}>
+            <h2 className="text-2xl font-bold">More</h2>
+            <button type="button" className="btn btn-ghost justify-start" onClick={() => window.print()}>
+              <Download size={18} /> Save as PDF
+            </button>
+            <button
+              type="button"
+              className="btn btn-ghost justify-start"
+              onClick={() => {
+                clearSession();
+                try {
+                  sessionStorage.removeItem(REVEALED);
+                } catch {
+                  /* ignore */
+                }
+                navigate("/assessment");
+              }}
+            >
+              <RotateCcw size={18} /> Try for another child
+            </button>
+
+            <div className="mt-1 border-t-2 border-line pt-4 text-[0.95rem]">
+              {user ? (
+                <>
+                  <p className="text-muted" role="status">
+                    Signed in as <strong className="text-ink">{user.email}</strong>.{" "}
+                    {saveState === "saving" && "Saving to your registry…"}
+                    {saveState === "saved" && "Saved to your registry."}
+                    {saveState === "failed" && "We could not save to the registry just now. Your result above is unaffected."}
+                  </p>
+                  <button type="button" className="mt-2 font-bold text-brand underline" onClick={() => logout()}>Sign out</button>
+                </>
+              ) : (
+                <>
+                  <p className="text-muted">Optional: sign in with Google to keep this in your private registry.</p>
+                  <button type="button" className="btn btn-ghost mt-3 !px-4 !py-2 !text-base" onClick={async () => setSignInError(await login())}>
+                    <LogIn size={16} /> Sign in with Google
+                  </button>
+                  {signInError && <p role="alert" className="mt-2 font-bold text-clay">{signInError}</p>}
+                </>
+              )}
+            </div>
+          </div>
+        </section>
+
+        <p className="mt-10 text-center text-sm leading-relaxed text-muted">
+          A friendly snapshot from six quick answers, not a diagnosis or an exam. The recommendation comes from a model trained on a synthetic
+          dataset built from our program criteria.
+        </p>
+      </div>
     </div>
   );
 }
