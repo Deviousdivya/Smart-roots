@@ -25,7 +25,7 @@ export const pages: PageMeta[] = [
       "Tap six quick answers to discover what your child is great at, their learning style and the best way to help them grow. Free, about a minute, no sign-up.",
     h1: "Find out what your child is brilliant at",
     summary:
-      "Tap six quick answers about your child. Smartroots Discovery turns them into a fun learning-style reveal: their superpowers, one thing to try this week and the learning program that fits best. Free, about a minute, no sign-up needed.",
+      "Tap six quick answers about your child. Smartroots Discovery turns them into a clear learning profile: their key strengths, one thing to try this week and the learning program that fits best. Free, about a minute, no sign-up needed.",
     changefreq: "weekly",
     priority: "1.0",
   },
@@ -42,12 +42,12 @@ export const pages: PageMeta[] = [
   },
   {
     path: "/programs",
-    title: "4 Learning Styles for Kids | Smartroots Discovery",
+    title: "4 Learning Styles for Children | Smartroots Discovery",
     description:
-      "Meet The Deep Thinker, The Little Inventor, The Team Captain and The Steady Builder, and see the learning program that fits each style.",
+      "Meet The Analytical Thinker, The Creative Builder, The Collaborative Leader and The Steady Achiever, and see the learning program that fits each style.",
     h1: "Four learning styles, one for every kind of child",
     summary:
-      "Smartroots matches children to The Deep Thinker, The Little Inventor, The Team Captain or The Steady Builder, and to the program that suits that style: Elite Scholars, Innovation & Design Lab, Collaborative Leaders Track or Foundation Mastery Course.",
+      "Smartroots matches children to The Analytical Thinker, The Creative Builder, The Collaborative Leader or The Steady Achiever, and to the program that suits that style: Elite Scholars, Innovation & Design Lab, Collaborative Leaders Track or Foundation Mastery Course.",
     changefreq: "monthly",
     priority: "0.8",
   },
@@ -67,7 +67,7 @@ export const pages: PageMeta[] = [
 export const faq = [
   {
     q: "How does the quiz work?",
-    a: "You answer six one-line questions, one for each superpower (maths, science, language, focus, curiosity and teamwork), by tapping from “Not yet” to “Always”. A small machine-learning model turns those answers into your child's learning style and the best-fit program.",
+    a: "You answer six one-line questions, one for each strength (maths, science, language, focus, curiosity and teamwork), by tapping from 1 (Not yet) to 5 (Always). A small machine-learning model turns those answers into your child's learning style and the best-fit program.",
   },
   {
     q: "Is it free, and do I need to sign in?",
