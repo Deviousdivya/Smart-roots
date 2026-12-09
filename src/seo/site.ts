@@ -1,4 +1,4 @@
-import { PROGRAM_CATALOG } from "../data/programCatalog";
+import { FIELDS, FIELD_IDS } from "../data/fields";
 
 export const site = {
   url: "https://smart-roots.vercel.app",
@@ -20,45 +20,56 @@ export interface PageMeta {
 export const pages: PageMeta[] = [
   {
     path: "/",
-    title: "Free Child Strengths Quiz: Find Their Learning Style | Smartroots",
+    title: "Free Career Quiz for Students: Find What You're Great At | Smartroots",
     description:
-      "Tap six quick answers to discover what your child is great at, their learning style and the best way to help them grow. Free, about a minute, no sign-up.",
-    h1: "Find out what your child is brilliant at",
+      "Answer 27 quick statements and a model trained on 532 real careers shows your strengths, the career fields that fit, and the stream and exams to know in India. Free, private, no sign-up.",
+    h1: "Find out what you are great at, and where it can take you",
     summary:
-      "Tap six quick answers about your child. Smartroots Discovery turns them into a clear learning profile: their key strengths, one thing to try this week and the learning program that fits best. Free, about a minute, no sign-up needed.",
+      "Smartroots is a free career quiz for students in Class 8 to 12. Answer 27 quick statements about what you enjoy, your school strengths and how you like to work. A model trained on 532 real occupations shows your strengths, the career fields that fit you, matching careers and a roadmap with streams and entrance exams for India. Your answers stay on your device.",
     changefreq: "weekly",
     priority: "1.0",
   },
   {
     path: "/assessment",
-    title: "Free 1-Minute Child Strengths Quiz | Smartroots",
+    title: "Free Career Quiz: 27 Quick Statements, About 5 Minutes | Smartroots",
     description:
-      "Six quick questions for children in Grades 1 to 10. Meet your child's learning style, their superpowers and one thing to try this week.",
-    h1: "Free child strengths quiz",
+      "Tell us what you enjoy, how strong you are at school subjects and how you like to work. Get your career fields, matching careers and a roadmap. No sign-up.",
+    h1: "Free career quiz for students",
     summary:
-      "Six one-line questions for parents of children in Grades 1 to 10, answered by tapping. No sign-up needed, and your answers stay in your browser.",
+      "27 short statements in three parts: what you enjoy, your school strengths and how you like to work. Answer on a scale from 1 to 5. Nothing leaves your device while you take it.",
     changefreq: "monthly",
     priority: "0.9",
   },
   {
-    path: "/programs",
-    title: "4 Learning Styles for Children | Smartroots Discovery",
+    path: "/careers",
+    title: "10 Career Fields and 532 Careers Explained for Indian Students | Smartroots",
     description:
-      "Meet The Analytical Thinker, The Creative Builder, The Collaborative Leader and The Steady Achiever, and see the learning program that fits each style.",
-    h1: "Four learning styles, one for every kind of child",
+      "Explore technology, engineering, science, healthcare, business, creative, education, law, skilled trades and agriculture, with streams, subjects, courses and entrance exams for India.",
+    h1: "Ten career fields, 532 real careers",
     summary:
-      "Smartroots matches children to The Analytical Thinker, The Creative Builder, The Collaborative Leader or The Steady Achiever, and to the program that suits that style: Elite Scholars, Innovation & Design Lab, Collaborative Leaders Track or Foundation Mastery Course.",
+      "Browse ten career fields with the stream to choose, subjects to focus on, courses after school and the entrance exams to know. Search 532 real careers described by the O*NET occupational database.",
     changefreq: "monthly",
     priority: "0.8",
+  },
+  {
+    path: "/about",
+    title: "About Smartroots: How the Career Model Works | Smartroots",
+    description:
+      "How Smartroots turns a short quiz into career guidance: real O*NET occupation data, a trained model that runs on your device, an optional Gemini AI mentor and a fallback ladder. With honest accuracy numbers.",
+    h1: "About Smartroots",
+    summary:
+      "Smartroots helps students find their strengths and see where they could lead. It uses real occupation data from O*NET, a model trained to place students in ten career fields, and an optional Gemini AI mentor, with built-in fallbacks. The page explains the data, the accuracy and the limits.",
+    changefreq: "monthly",
+    priority: "0.7",
   },
   {
     path: "/privacy",
     title: "Privacy and How We Use Your Data | Smartroots Discovery",
     description:
-      "Your answers are processed in your browser. Data is stored or emailed only if you choose to sign in or request an emailed report.",
+      "Your answers are processed in your browser. Data leaves your device only if you ask the optional AI mentor, and you see exactly what is sent first.",
     h1: "Privacy and how we use your data",
     summary:
-      "Answers are processed on your device. Nothing is stored unless you sign in to save a result, and nothing is emailed unless you ask for a report.",
+      "Answers are processed on your device and stored only in your browser. The optional AI mentor receives a short summary, never your name or individual answers.",
     changefreq: "yearly",
     priority: "0.3",
   },
@@ -67,27 +78,27 @@ export const pages: PageMeta[] = [
 export const faq = [
   {
     q: "How does the quiz work?",
-    a: "You answer six one-line questions, one for each strength (maths, science, language, focus, curiosity and teamwork), by tapping from 1 (Not yet) to 5 (Always). A small machine-learning model turns those answers into your child's learning style and the best-fit program.",
+    a: "You rate 27 short statements from 1 to 5 about what you enjoy, how strong you are at school subjects and how you like to work. A trained model compares the pattern with 532 real occupations and scores ten career fields, then a matching step finds the careers whose profile looks most like yours.",
   },
   {
     q: "Is it free, and do I need to sign in?",
-    a: "It is free and needs no sign-in. Signing in with Google is optional and only used to save your result to a private registry.",
+    a: "It is free and needs no account. The result is kept in your own browser.",
   },
   {
-    q: "How accurate is the recommendation?",
-    a: "Treat it as guidance, not a diagnosis or an exam. The model was trained offline on a synthetic dataset built from our program criteria, so it reflects how our programs are defined rather than outcomes for real children. The match strength shows how clear the fit is, and a close second place means more than one path suits your child.",
+    q: "How accurate is it?",
+    a: "It is a good guide to a short list, not a single answer. On careers the model had never seen, the right field was in its top three about 86% of the time, and its top pick was right about 56% of the time, because career fields overlap and self-ratings are noisy. That is why you see three fields and a reminder to explore.",
   },
   {
-    q: "What happens to my answers?",
-    a: "They stay in your browser. They only leave your device if you choose to email yourself the report, or sign in to save the result.",
+    q: "What is the AI mentor, and is it safe?",
+    a: "It is optional. If you press the button, Google's Gemini reads a short summary of your result (class, stream, an optional note, your strongest areas and a few career titles) and writes a personal roadmap. Your name and individual answers are never sent, and you can see exactly what is sent first. If it is unavailable, a built-in roadmap is shown.",
   },
   {
-    q: "Which grades is it for?",
-    a: "Children in Grades 1 to 10.",
+    q: "Where does the career data come from?",
+    a: "From O*NET, the US Department of Labor's database that describes occupations by their interests, knowledge and work styles. The Indian streams, courses and exams were written by hand, so please confirm them on official websites.",
   },
   {
-    q: "Does the result decide my child's future?",
-    a: "No. It is a starting point for a conversation with your child and their teachers. Children grow and change, so retake it any time.",
+    q: "Does the result decide my future?",
+    a: "No. It is a starting point for exploring and for talking with a teacher, parent or counsellor. Interests grow and change, so retake it every year.",
   },
 ];
 
@@ -169,16 +180,16 @@ export function buildJsonLd(path: string): object {
     });
   }
 
-  if (path === "/programs") {
+  if (path === "/careers") {
     graph.push({
       "@type": "ItemList",
-      name: "Smartroots learning programs",
-      itemListElement: PROGRAM_CATALOG.map((p, i) => ({
+      name: "Career fields",
+      itemListElement: FIELD_IDS.map((id, i) => ({
         "@type": "ListItem",
         position: i + 1,
-        name: p.title,
-        description: p.description,
-        url: `${absoluteUrl("/programs")}#${p.slug}`,
+        name: FIELDS[id].name,
+        description: FIELDS[id].tagline,
+        url: `${absoluteUrl("/careers")}#${id}`,
       })),
     });
   }

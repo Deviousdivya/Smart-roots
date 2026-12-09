@@ -5,8 +5,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { PROGRAM_CATALOG } from "../src/data/programCatalog.ts";
-import { TRAIT_IDS, TRAITS } from "../src/data/traits.ts";
+import { FIELDS, FIELD_IDS } from "../src/data/fields.ts";
+import { SECTIONS } from "../src/data/questions.ts";
 import { buildHeadTags, buildJsonLd, faq, pages, site } from "../src/seo/site.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -25,16 +25,15 @@ function body(route) {
   let extra = "";
   if (route === "/") {
     extra =
-      `<h2>What we look at</h2><ul>${TRAIT_IDS.map((t) => `<li><strong>${esc(TRAITS[t].label)}:</strong> ${esc(TRAITS[t].blurb)}</li>`).join("")}</ul>` +
-      `<h2>Four learning styles</h2><ul>${PROGRAM_CATALOG.map((p) => `<li><strong>${esc(p.archetype)}:</strong> ${esc(p.learnsBest)}</li>`).join("")}</ul>` +
+      `<h2>Ten career fields</h2><ul>${FIELD_IDS.map((id) => `<li><strong>${esc(FIELDS[id].name)}:</strong> ${esc(FIELDS[id].tagline)}</li>`).join("")}</ul>` +
       `<h2>Frequently asked questions</h2>${faq.map((f) => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join("")}`;
   } else if (route === "/assessment") {
-    extra = `<h2>Six quick questions, one for each superpower</h2><ul>${TRAIT_IDS.map((t) => `<li>${esc(TRAITS[t].label)}: ${esc(TRAITS[t].blurb)}</li>`).join("")}</ul>`;
-  } else if (route === "/programs") {
-    extra = PROGRAM_CATALOG.map(
-      (p) =>
-        `<h2 id="${p.slug}">${esc(p.archetype)}</h2><p>${esc(p.blurb.replace("{name}", "Your child"))}</p><p>Learns best with: ${esc(p.learnsBest)}</p><p>Program: ${esc(p.title)}. ${esc(p.description)}</p><ul>${p.activities.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>`,
-    ).join("");
+    extra = `<h2>Three short parts</h2><ul>${SECTIONS.map((s) => `<li><strong>${esc(s.title)}:</strong> ${esc(s.intro)}</li>`).join("")}</ul>`;
+  } else if (route === "/careers") {
+    extra = FIELD_IDS.map((id) => {
+      const f = FIELDS[id];
+      return `<h2 id="${id}">${esc(f.name)}</h2><p>${esc(f.about)}</p><p>Stream: ${esc(f.streams)}</p><p>Subjects: ${esc(f.subjects.join(", "))}</p><p>After school: ${esc(f.afterSchool.join("; "))}</p><p>Entrance exams: ${esc(f.exams.join("; "))}</p><p>Example careers: ${esc(f.examples.join(", "))}</p>`;
+    }).join("");
   }
 
   return (

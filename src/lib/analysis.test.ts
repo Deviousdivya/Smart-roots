@@ -94,3 +94,11 @@ test("both fallbacks at once still produce an answer", async () => {
   assert.equal(a.tier, "rules");
   assert.equal(a.fields.length, 10);
 });
+
+test("the home page sample (hero card) matches what the model and matching really return", async () => {
+  const sample: Partial<Record<FeatureId, number>> = { investigative: 5, conventional: 4, maths: 5, computing: 5, physical_science: 4, innovation: 4, detail: 4 };
+  const a = await analyze(persona(sample));
+  assert.equal(a.fields[0].field, "tech");
+  assert.deepEqual(a.careers.slice(0, 3).map((c) => [c.title, Math.round(c.fit * 100)]), [["Data Scientists", 88], ["Statisticians", 87], ["Bioinformatics Technicians", 82]]);
+  assert.equal(a.strengths.interestCode, "ICR");
+});
