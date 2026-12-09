@@ -1,17 +1,45 @@
 {
-  "chosen": "logistic_regression",
-  "trainRows": 24000,
-  "testRows": 6000,
-  "testAccuracy": 0.8275,
-  "testLogLoss": 0.4092,
-  "rubricCeilingAccuracy": 0.827,
-  "referenceGradientBoostingAccuracy": 0.822,
-  "shareConfidentAt70": 0.741,
-  "accuracyWhenConfidentAt70": 0.9247,
-  "cvLogLoss": {
-    "logistic_regression": 0.4087,
-    "gradient_boosting": 0.4213,
-    "mlp_16": 0.412
+  "chosen": "neural_network",
+  "reference": {
+    "gradient_boosting_top1": 0.5555,
+    "gradient_boosting_top3": 0.8656,
+    "noise_free_answers_top1": 0.7687,
+    "noise_free_answers_top3": 1.0
   },
+  "occupations": 532,
+  "heldOutOccupations": 134,
+  "trainStudents": 30000,
+  "evaluation": {
+    "nearest_field_average (no learning)": {
+      "top1": 0.5615,
+      "top3": 0.8682,
+      "macro_f1": 0.5586
+    },
+    "logistic_regression": {
+      "top1": 0.5587,
+      "top3": 0.8632,
+      "macro_f1": 0.5535,
+      "log_loss": 1.2263
+    },
+    "neural_network": {
+      "top1": 0.5619,
+      "top3": 0.8622,
+      "macro_f1": 0.5541,
+      "log_loss": 1.2288
+    }
+  },
+  "chosenPerFieldTop1": {
+    "tech": 0.495,
+    "eng": 0.511,
+    "sci": 0.172,
+    "health": 0.667,
+    "biz": 0.55,
+    "creative": 0.789,
+    "edu": 0.581,
+    "law": 0.69,
+    "trades": 0.588,
+    "agri": 0.575
+  },
+  "dataSource": "O*NET 31.0 occupational data (CC BY 4.0); students are simulated around real occupation profiles",
   "dataIsSynthetic": true
 }
