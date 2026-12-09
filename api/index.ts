@@ -207,6 +207,8 @@ export async function askGemini(request: MentorRequest, apiKey: string | undefin
         signal: controller.signal,
       });
       lastStatus = res.status;
+      // 401 and 403 mean the key is not allowed to use the API (restricted, disabled, API not enabled): not worth trying another model
+      if (res.status === 401 || res.status === 403) throw new MentorError("unavailable", res.status);
       if (res.status === 404 || res.status === 400) { lastKind = "upstream"; continue; }
       if (!res.ok) throw new MentorError("upstream", res.status);
       const data = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };

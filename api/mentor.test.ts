@@ -115,3 +115,11 @@ test("the upstream status is kept for the server log", async () => {
   await assert.rejects(askGemini(req(), KEY, () => reply(500, {})), (e: MentorError) => e.status === 500);
   await assert.rejects(askGemini(req(), KEY, () => reply(404, {})), (e: MentorError) => e.status === 404);
 });
+
+test("a key that Google refuses (401 or 403) is reported as 'unavailable', after one request", async () => {
+  for (const status of [401, 403]) {
+    let calls = 0;
+    await assert.rejects(askGemini(req(), KEY, () => { calls++; return reply(status, {}); }), (e: MentorError) => e.kind === "unavailable" && e.status === status);
+    assert.equal(calls, 1);
+  }
+});
