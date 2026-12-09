@@ -1,348 +1,321 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { motion, useReducedMotion } from "motion/react";
-import { ArrowRight, CheckCircle2, Check, Download, Lightbulb, LogIn, Mail, RotateCcw } from "lucide-react";
-import { useAuth } from "../auth/AuthContext";
-import { PROGRAM_ICONS, TRAIT_ICONS } from "../components/icons";
-import { PowerBars } from "../components/PowerBars";
+import { ArrowRight, Compass, GraduationCap, Info, Loader2, Printer, RotateCcw, Sparkles, TriangleAlert } from "lucide-react";
+import { Bars } from "../components/Bars";
+import { FIELD_ICONS } from "../components/icons";
 import { Reveal } from "../components/Reveal";
-import { Ring } from "../components/Ring";
 import { TONE } from "../components/tones";
-import { getProgram } from "../data/programCatalog";
-import { TRAITS } from "../data/traits";
-import {
-  SAVED_FLAG,
-  clearSession,
-  computeResult,
-  growthOf,
-  isComplete,
-  levelWord,
-  loadSession,
-  matchWords,
-  strengthsOf,
-  type AssessmentResult,
-  type Session,
-} from "../lib/assessment";
-import { sendEmailReport } from "../lib/emailReport";
-import { saveToRegistry } from "../lib/registry";
+import { FIELDS, JOB_ZONE_LEVEL, type FieldId } from "../data/fields";
+import { FEATURES } from "../data/features";
+import { analyze, type Analysis } from "../lib/analysis";
+import { BAND_LABEL, MentorUnavailable, askMentor, bandFor, builtInAdvice, buildMentorRequest, type AdviceSource, type MentorAdvice, type MentorFailure } from "../lib/mentor";
+import { clearSession, isComplete, loadSession } from "../lib/session";
 import { useSeo } from "../seo/useSeo";
 
-export default function Result() {
-  useSeo("/result", { noindex: true, title: "Your child's learning profile | Smartroots" });
-  const session = useMemo<Session | null>(() => {
-    const s = loadSession();
-    return s && isComplete(s.answers) && s.childName.trim().length >= 2 ? s : null;
-  }, []);
+const BAND_STYLE = { strong: "bg-mint-soft text-mint", good: "bg-brand-soft text-brand", explore: "bg-sun-soft text-sun" } as const;
 
-  if (!session) return <Navigate to="/assessment" replace />;
-  return <ResultView session={session} />;
+const FAIL_TEXT: Record<MentorFailure, string> = {
+  unavailable: "The AI mentor is not switched on for this site right now.",
+  upstream: "The AI mentor could not answer just now.",
+  bad_response: "The AI mentor sent an answer we could not use.",
+  rate_limited: "Too many requests from this connection. Please try again later.",
+  network: "We could not reach the AI mentor. Check your connection.",
+};
+
+function SectionHead({ eyebrow, title, text }: { eyebrow: string; title: string; text?: string }) {
+  return (
+    <div className="max-w-2xl">
+      <p className="eyebrow">{eyebrow}</p>
+      <h2 className="mt-2 text-2xl font-extrabold sm:text-3xl">{title}</h2>
+      {text && <p className="mt-2.5 text-muted">{text}</p>}
+    </div>
+  );
 }
 
-function ResultView({ session }: { session: Session }) {
+function Skeleton() {
+  return (
+    <div className="container-page py-16" role="status" aria-live="polite">
+      <div className="mx-auto max-w-md text-center">
+        <Loader2 className="mx-auto animate-spin text-brand" size={34} aria-hidden="true" />
+        <p className="mt-4 font-display text-xl font-bold">Reading your answers…</p>
+        <p className="mt-1 text-muted">Comparing you with 532 real careers.</p>
+      </div>
+    </div>
+  );
+}
+
+export default function Result() {
+  useSeo("/result", { noindex: true });
   const navigate = useNavigate();
   const reduce = useReducedMotion();
-  const { user, login, logout } = useAuth();
-  const result: AssessmentResult = useMemo(() => computeResult(session), [session]);
-  const { prediction, traits } = result;
-  const program = getProgram(prediction.program);
-  const ProgramIcon = PROGRAM_ICONS[program.slug];
-  const strengths = strengthsOf(traits);
-  const growth = growthOf(traits);
-  const match = matchWords(prediction);
-  const name = session.childName;
+  const session = useMemo(() => loadSession(), []);
+  const [analysis, setAnalysis] = useState<Analysis | null>(null);
+  const [error, setError] = useState(false);
+  const [tab, setTab] = useState<FieldId | null>(null);
+  const [mentorOn, setMentorOn] = useState<boolean | null>(null);
+  const [mentor, setMentor] = useState<{ status: "idle" | "loading" | "done" | "failed"; advice?: MentorAdvice; kind?: MentorFailure }>({ status: "idle" });
+  const roadmap = useRef<HTMLElement>(null);
 
-  // Best-effort save for signed-in parents. It never blocks or hides the result.
-  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "failed">("idle");
+  const valid = !!session && isComplete(session.answers);
+
   useEffect(() => {
-    if (!user) return;
+    if (!valid || !session) return;
+    let live = true;
+    analyze(session.answers)
+      .then((a) => live && (setAnalysis(a), setTab(a.fields[0].field)))
+      .catch(() => live && setError(true));
+    return () => { live = false; };
+  }, [valid, session]);
+
+  useEffect(() => {
+    let live = true;
+    fetch("/api/health").then((r) => r.json()).then((j) => live && setMentorOn(Boolean(j?.mentor))).catch(() => live && setMentorOn(false));
+    return () => { live = false; };
+  }, []);
+
+  if (!valid || !session) return <Navigate to="/assessment" replace />;
+  if (error) {
+    return (
+      <div className="container-page py-20 text-center">
+        <TriangleAlert className="mx-auto text-clay" size={34} aria-hidden="true" />
+        <h1 className="mt-3 text-2xl font-extrabold">Something went wrong reading your answers</h1>
+        <p className="mt-2 text-muted">Your answers are safe on this device. Please try again.</p>
+        <Link to="/assessment" className="btn btn-primary mt-6">Back to the quiz</Link>
+      </div>
+    );
+  }
+  if (!analysis) return <Skeleton />;
+
+  const { profile } = session;
+  const best = FIELDS[analysis.fields[0].field];
+  const BestIcon = FIELD_ICONS[best.id];
+  const bestBand = bandFor(analysis.fields[0].probability);
+  const top3 = analysis.fields.slice(0, 3);
+  const others = analysis.fields.slice(3);
+  const builtIn = builtInAdvice(analysis, profile);
+  const advice = mentor.status === "done" && mentor.advice ? mentor.advice : builtIn;
+  const source: AdviceSource = mentor.status === "done" ? "gemini" : "built-in";
+  const sent = buildMentorRequest(analysis, profile);
+  const openRoadmap = (f: FieldId) => { setTab(f); roadmap.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" }); };
+
+  const ask = async () => {
+    setMentor({ status: "loading" });
     try {
-      if (sessionStorage.getItem(SAVED_FLAG) === "1") {
-        setSaveState("saved");
-        return;
-      }
-    } catch {
-      /* ignore */
-    }
-    setSaveState("saving");
-    saveToRegistry(user, session, result)
-      .then(() => {
-        setSaveState("saved");
-        try {
-          sessionStorage.setItem(SAVED_FLAG, "1");
-        } catch {
-          /* ignore */
-        }
-      })
-      .catch(() => setSaveState("failed"));
-  }, [user, session, result]);
-
-  const [signInError, setSignInError] = useState<string | null>(null);
-
-  const [mail, setMail] = useState({ parentName: user?.displayName ?? "", email: user?.email ?? "", website: "" });
-  const [mailState, setMailState] = useState<"idle" | "sending" | "sent" | "error">("idle");
-  const [mailError, setMailError] = useState("");
-  const submitMail = async (e: FormEvent) => {
-    e.preventDefault();
-    setMailState("sending");
-    const res = await sendEmailReport(mail, session, result);
-    if (res.ok) setMailState("sent");
-    else {
-      setMailState("error");
-      setMailError(res.message);
+      setMentor({ status: "done", advice: await askMentor(sent) });
+    } catch (e) {
+      setMentor({ status: "failed", kind: e instanceof MentorUnavailable ? e.kind : "network" });
     }
   };
 
-  const item = (delay: number) =>
-    reduce ? {} : { initial: { opacity: 0, y: 24 }, animate: { opacity: 1, y: 0 }, transition: { delay, duration: 0.7, ease: [0.22, 1, 0.36, 1] as const } };
+  const sorted = [...analysis.strengths.subjects].sort((a, b) => b.value - a.value);
+  const active = FIELDS[tab ?? best.id];
 
   return (
-    <div className="relative">
-      <div className="container-page max-w-5xl py-10 sm:py-14">
-        {/* Reveal */}
-        <motion.section
-          {...item(0)}
-          aria-label={`${name}'s learning style`}
-          className="print-dark relative overflow-hidden rounded-[2rem] bg-[#0b1020] p-8 text-white shadow-[var(--shadow-lg)] sm:p-12"
-        >
-          <div className="aurora opacity-80" aria-hidden="true">
-            <span />
-            <span />
-            <span />
-          </div>
-          <div className="relative grid items-center gap-8 md:grid-cols-[1fr_auto]">
-            <div>
-              <p className="font-display text-sm font-semibold uppercase tracking-[0.14em] text-indigo-200">
-                {name} · {session.grade} · Learning style
-              </p>
-              <div className="mt-5 flex items-center gap-4">
-                <span className="grid h-14 w-14 flex-none place-items-center rounded-2xl bg-white/10 text-white ring-1 ring-white/20 backdrop-blur sm:h-16 sm:w-16">
-                  <ProgramIcon size={30} strokeWidth={1.8} />
-                </span>
-                <h1 className="bg-gradient-to-r from-white via-indigo-100 to-cyan-200 bg-clip-text text-4xl font-extrabold leading-[1.05] text-transparent sm:text-6xl">
-                  {program.archetype}
-                </h1>
-              </div>
-              <p className="mt-6 max-w-xl text-lg leading-relaxed text-white/80 sm:text-xl">{program.blurb.replace("{name}", name)}</p>
-              <div className="mt-6 flex flex-wrap gap-2">
-                {strengths.items.map((id) => {
-                  const Icon = TRAIT_ICONS[id];
-                  return (
-                    <span key={id} className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1.5 text-sm font-semibold ring-1 ring-white/15">
-                      <Icon size={15} /> {TRAITS[id].label}
-                    </span>
-                  );
-                })}
-              </div>
-            </div>
-            <div className="justify-self-start md:justify-self-end">
-              <Ring value={prediction.probability} size={150} label="Match strength" onDark />
-              <p className="mt-3 text-center text-sm font-semibold text-white/80">{match.label}</p>
+    <div>
+      {/* summary */}
+      <section className="relative overflow-hidden bg-[linear-gradient(135deg,#1e1b4b,#312e81_55%,#4338ca)] text-white">
+        <div className="pointer-events-none absolute inset-0 opacity-40 [background:radial-gradient(60%_60%_at_85%_0%,#818cf8,transparent),radial-gradient(40%_50%_at_0%_100%,#22d3ee33,transparent)]" aria-hidden="true" />
+        <div className="container-page relative grid gap-8 py-12 sm:py-16 lg:grid-cols-[1.3fr_1fr] lg:items-center">
+          <div>
+            <p className="eyebrow !text-indigo-200">{profile.name.trim() ? `${profile.name.trim()}'s results` : "Your results"}</p>
+            <motion.h1 initial={reduce ? false : { opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7 }} className="mt-3 text-3xl font-extrabold leading-tight text-white sm:text-5xl">
+              You could really thrive in <span className="text-cyan-200">{best.name}</span>
+            </motion.h1>
+            <p className="mt-4 max-w-xl text-lg leading-relaxed text-indigo-100">{best.tagline} Your next best fits are {FIELDS[top3[1].field].name} and {FIELDS[top3[2].field].name}.</p>
+            <div className="mt-6 flex flex-wrap gap-2.5">
+              <span className={`inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-sm font-bold ${BAND_STYLE[bestBand]}`}><BestIcon size={16} aria-hidden="true" /> {BAND_LABEL[bestBand]}</span>
+              {analysis.strengths.topInterests.map((m) => <span key={m.id} className="rounded-full border border-white/25 bg-white/10 px-3.5 py-1.5 text-sm font-semibold">{m.label}</span>)}
             </div>
           </div>
-        </motion.section>
+          <motion.div initial={reduce ? false : { opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.7, delay: 0.15 }} className="rounded-3xl border border-white/20 bg-white/10 p-6 backdrop-blur">
+            <p className="text-xs font-bold uppercase tracking-[0.14em] text-indigo-200">Your interest code</p>
+            <div className="mt-3 flex gap-3" aria-label={`Interest code ${analysis.strengths.interestCode}`}>
+              {analysis.strengths.topInterests.map((m, i) => (
+                <motion.div key={m.id} initial={reduce ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 + i * 0.12 }} className="flex-1 rounded-2xl bg-white/15 p-3 text-center">
+                  <div className="font-display text-4xl font-extrabold">{FEATURES[m.id].letter}</div>
+                  <div className="mt-1 text-xs font-semibold text-indigo-100">{m.label}</div>
+                </motion.div>
+              ))}
+            </div>
+            <p className="mt-4 text-sm leading-relaxed text-indigo-100">{analysis.strengths.topInterests.map((m) => FEATURES[m.id].blurb).slice(0, 2).join(" ")}</p>
+          </motion.div>
+        </div>
+      </section>
 
-        {/* Learns best */}
-        <Reveal className="mt-6">
-          <div className="card flex items-start gap-4 p-6">
-            <span className="grid h-10 w-10 flex-none place-items-center rounded-xl bg-brand-soft text-brand">
-              <Lightbulb size={20} />
-            </span>
-            <p className="leading-relaxed">
-              <strong className="font-display">{name} learns best with</strong>
-              <span className="text-muted"> {program.learnsBest.charAt(0).toLowerCase() + program.learnsBest.slice(1)}</span>
-            </p>
+      {analysis.notes.length > 0 && (
+        <div className="container-page mt-6">
+          <div className="flex items-start gap-3 rounded-2xl border border-line bg-sun-soft p-4 text-sm" role="status">
+            <Info size={18} className="mt-0.5 flex-none text-sun" aria-hidden="true" />
+            <div>{analysis.notes.map((n) => <p key={n}>{n}</p>)}</div>
+          </div>
+        </div>
+      )}
+
+      <div className="container-page grid gap-16 py-14 sm:py-20">
+        {/* strengths */}
+        <Reveal>
+          <SectionHead eyebrow="Your roots" title="What you enjoy and where you are strong" text="Relative to everything else you answered. A strength here means it stands out for you." />
+          <div className="mt-8 grid gap-5 lg:grid-cols-2">
+            <div className="card p-6">
+              <h3 className="font-display text-lg font-bold">What you enjoy</h3>
+              <div className="mt-5"><Bars items={[...analysis.strengths.interests].sort((a, b) => b.value - a.value)} /></div>
+            </div>
+            <div className="card p-6">
+              <h3 className="font-display text-lg font-bold">Your school strengths</h3>
+              <div className="mt-5"><Bars items={sorted} tone="mint" /></div>
+              {analysis.strengths.workStyle.length > 0 && (
+                <div className="mt-6 border-t border-line pt-5">
+                  <p className="text-sm font-bold">How you like to work</p>
+                  <div className="mt-2.5 flex flex-wrap gap-2">{analysis.strengths.workStyle.map((m) => <span key={m.id} className="chip">{m.label}</span>)}</div>
+                </div>
+              )}
+            </div>
           </div>
         </Reveal>
 
-        {/* Strengths */}
-        <section aria-labelledby="strengths" className="mt-14">
-          <Reveal>
-            <h2 id="strengths" className="text-2xl font-extrabold sm:text-3xl">{strengths.relative ? `${name}'s brightest area` : `${name}'s key strengths`}</h2>
-          </Reveal>
-          <ul className="mt-5 grid gap-5 sm:grid-cols-2">
-            {strengths.items.map((id, i) => {
-              const t = TRAITS[id];
-              const Icon = TRAIT_ICONS[id];
+        {/* fields */}
+        <Reveal>
+          <SectionHead eyebrow="Where you could go" title="Career fields that fit you" text="Picked by a trained model that has learned from real occupation data. Three is a short list, not a verdict. Explore more than one." />
+          <div className="mt-8 grid gap-5 lg:grid-cols-3">
+            {top3.map((f, i) => {
+              const info = FIELDS[f.field];
+              const Icon = FIELD_ICONS[f.field];
+              const band = bandFor(f.probability);
               return (
-                <li key={id}>
-                  <Reveal delay={i * 0.1} className="h-full">
-                    <div className="card h-full p-6">
-                      <div className="flex items-center gap-3">
-                        <span className={`grid h-12 w-12 place-items-center rounded-2xl ${TONE[t.tone].soft} ${TONE[t.tone].text}`}>
-                          <Icon size={24} strokeWidth={2} />
-                        </span>
-                        <div>
-                          <h3 className="text-xl font-bold leading-tight">{t.label}</h3>
-                          <p className="text-sm font-semibold text-muted">{levelWord(traits[id])}</p>
-                        </div>
-                      </div>
-                      <p className="mt-4 leading-relaxed text-muted">{t.strength}</p>
+                <div key={f.field} className="card card-lift flex flex-col p-6">
+                  <div className="flex items-start justify-between gap-3">
+                    <span className={`grid h-12 w-12 place-items-center rounded-2xl ${TONE[info.tone].soft} ${TONE[info.tone].text}`}><Icon size={24} aria-hidden="true" /></span>
+                    <span className={`rounded-full px-3 py-1 text-xs font-bold ${BAND_STYLE[band]}`}>{i === 0 ? "Best fit · " : ""}{BAND_LABEL[band]}</span>
+                  </div>
+                  <h3 className="mt-4 font-display text-xl font-extrabold">{info.name}</h3>
+                  <p className="mt-1.5 text-[0.95rem] leading-relaxed text-muted">{info.tagline}</p>
+                  {f.because.length > 0 && (
+                    <div className="mt-4">
+                      <p className="text-xs font-bold uppercase tracking-wider text-muted">Why it fits you</p>
+                      <div className="mt-2 flex flex-wrap gap-1.5">{f.because.map((b) => <span key={b} className="chip">{b}</span>)}</div>
                     </div>
-                  </Reveal>
-                </li>
+                  )}
+                  <button className="btn btn-ghost mt-6 w-full" onClick={() => openRoadmap(f.field)}>See the roadmap <ArrowRight size={16} aria-hidden="true" /></button>
+                </div>
               );
             })}
-          </ul>
-        </section>
-
-        {/* Profile + focus */}
-        <section className="mt-6 grid gap-5 md:grid-cols-2" aria-label="Details">
-          <Reveal className="h-full">
-            <div className="card h-full p-6 sm:p-7">
-              <h2 className="text-xl font-extrabold">Profile at a glance</h2>
-              <div className="mt-5">
-                <PowerBars values={traits} />
-              </div>
-            </div>
-          </Reveal>
-          <Reveal delay={0.1} className="h-full">
-            <div className="card h-full p-6 sm:p-7">
-              <h2 className="text-xl font-extrabold">Focus area</h2>
-              {growth.length === 0 ? (
-                <p className="mt-4 leading-relaxed text-muted">
-                  Nothing needs extra attention right now. Keep offering new challenges so every strength keeps growing.
-                </p>
-              ) : (
-                (() => {
-                  const id = growth[0];
-                  const t = TRAITS[id];
-                  const Icon = TRAIT_ICONS[id];
-                  return (
-                    <div className="mt-4">
-                      <p className="flex items-center gap-3 font-display text-lg font-bold">
-                        <span className={`grid h-10 w-10 place-items-center rounded-xl ${TONE[t.tone].soft} ${TONE[t.tone].text}`}>
-                          <Icon size={20} />
-                        </span>
-                        {t.label}
-                      </p>
-                      <p className="mt-3 leading-relaxed text-muted">{t.nurture}</p>
-                      <p className="mt-4 rounded-xl bg-brand-soft p-4 leading-relaxed">
-                        <strong className="font-display">Try this week:</strong> {t.tip}
-                      </p>
-                      {growth.length > 1 && (
-                        <p className="mt-4 text-sm text-muted">
-                          Next up: <strong className="text-ink">{TRAITS[growth[1]].label}</strong>. {TRAITS[growth[1]].nurture}
-                        </p>
-                      )}
-                    </div>
-                  );
-                })()
-              )}
-            </div>
-          </Reveal>
-        </section>
-
-        {/* Recommended path */}
-        <Reveal className="mt-14">
-          <section className="card p-6 sm:p-9" aria-labelledby="path">
-            <p className="eyebrow">Recommended learning path</p>
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-4">
-              <h2 id="path" className="text-3xl font-extrabold">{program.title}</h2>
-              <span className="chip">{match.label}</span>
-            </div>
-            <p className="mt-3 max-w-2xl text-lg leading-relaxed text-muted">{program.description}</p>
-            <p className="mt-2 text-muted">{match.detail}</p>
-            {prediction.factors.length > 0 && (
-              <p className="mt-4 text-sm font-semibold text-muted">
-                Mostly because of: <span className="text-ink">{prediction.factors.map((f) => f.label).join(", ")}</span>
-              </p>
-            )}
-            <ul className="mt-6 grid gap-3 sm:grid-cols-3">
-              {program.activities.map((a) => (
-                <li key={a} className="flex gap-2.5 rounded-xl border border-line bg-paper p-4 text-[0.95rem] font-medium">
-                  <Check size={18} className="mt-0.5 flex-none text-brand" aria-hidden="true" /> {a}
+          </div>
+          <details className="mt-5 rounded-2xl border border-line bg-surface p-5">
+            <summary className="cursor-pointer font-display font-bold">See all ten fields</summary>
+            <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+              {others.map((f) => (
+                <li key={f.field} className="flex items-center gap-3">
+                  <span className="w-44 flex-none text-sm font-semibold">{FIELDS[f.field].name}</span>
+                  <span className="h-2 flex-1 overflow-hidden rounded-full bg-line" aria-hidden="true"><span className="block h-full rounded-full bg-brand/70" style={{ width: `${Math.max(3, f.probability * 100)}%` }} /></span>
+                  <span className="w-24 flex-none text-right text-xs font-semibold text-muted">{BAND_LABEL[bandFor(f.probability)]}</span>
                 </li>
               ))}
             </ul>
-            <Link to="/programs" className="mt-6 inline-flex items-center gap-1.5 font-display font-semibold text-brand hover:underline">
-              Compare all learning styles <ArrowRight size={16} />
-            </Link>
-          </section>
+          </details>
         </Reveal>
 
-        {/* Take it with you */}
-        <section className="no-print mt-6 grid gap-5 lg:grid-cols-[1.2fr_1fr]" aria-label="Save and share">
-          <Reveal className="h-full">
-            <form onSubmit={submitMail} className="card h-full p-6 sm:p-8">
-              <h2 className="flex items-center gap-2.5 text-xl font-extrabold">
-                <Mail size={20} aria-hidden="true" /> Email me {name}'s result
-              </h2>
-              <p className="mt-2 text-muted">One email with this result. We use your address only to send it.</p>
-              {mailState === "sent" ? (
-                <p role="status" className="mt-5 flex items-center gap-2 rounded-xl bg-mint-soft p-4 font-semibold text-mint">
-                  <CheckCircle2 size={20} /> Sent. Check your inbox (and spam folder).
-                </p>
-              ) : (
-                <div className="mt-5 grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <label htmlFor="parentName" className="mb-1.5 block font-display text-sm font-semibold">Your name</label>
-                    <input id="parentName" className="field" required maxLength={100} autoComplete="name" value={mail.parentName} onChange={(e) => setMail({ ...mail, parentName: e.target.value })} />
+        {/* careers */}
+        {analysis.careers.length > 0 && (
+          <Reveal>
+            <SectionHead eyebrow="Real careers" title="Jobs whose profile looks like yours" text="Matched against 532 occupations described by the US Department of Labor's O*NET database. Titles are the standard international names." />
+            <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {analysis.careers.slice(0, 9).map((c) => (
+                <li key={c.code} className="card flex flex-col p-5">
+                  <div className="flex items-start justify-between gap-3">
+                    <h3 className="font-display text-[1.05rem] font-bold leading-snug">{c.title}</h3>
+                    <span className="flex-none rounded-full bg-brand-soft px-2.5 py-1 text-xs font-extrabold text-brand" aria-label={`${Math.round(c.fit * 100)} percent profile match`}>{Math.round(c.fit * 100)}%</span>
                   </div>
-                  <div>
-                    <label htmlFor="email" className="mb-1.5 block font-display text-sm font-semibold">Email address</label>
-                    <input id="email" type="email" className="field" required maxLength={200} autoComplete="email" value={mail.email} onChange={(e) => setMail({ ...mail, email: e.target.value })} />
-                  </div>
-                  {/* Honeypot: hidden from people, tempting to bots */}
-                  <div className="hidden" aria-hidden="true">
-                    <label>Website<input tabIndex={-1} autoComplete="off" value={mail.website} onChange={(e) => setMail({ ...mail, website: e.target.value })} /></label>
-                  </div>
-                  <div className="sm:col-span-2">
-                    <button type="submit" className="btn btn-primary" disabled={mailState === "sending"}>
-                      {mailState === "sending" ? "Sending…" : "Send the result"}
-                    </button>
-                    {mailState === "error" && <p role="alert" className="mt-3 text-sm font-semibold text-clay">{mailError}</p>}
-                  </div>
-                </div>
-              )}
-            </form>
+                  <p className="mt-1 text-xs font-semibold text-muted">{FIELDS[c.field].name} · {JOB_ZONE_LEVEL[c.jobZone] ?? "Training varies"}</p>
+                  <p className="mt-3 flex-1 text-sm leading-relaxed text-muted">{c.description}</p>
+                  {c.because.length > 0 && <div className="mt-3.5 flex flex-wrap gap-1.5">{c.because.map((b) => <span key={b} className="chip !text-[0.72rem]">{b}</span>)}</div>}
+                </li>
+              ))}
+            </ul>
+            <p className="mt-4 text-sm text-muted">The percentage is how closely the job's interest and skill profile matches yours. It is not a chance of getting the job.</p>
           </Reveal>
+        )}
 
-          <Reveal delay={0.1} className="h-full">
-            <div className="card flex h-full flex-col gap-3 p-6 sm:p-8">
-              <h2 className="text-xl font-extrabold">More</h2>
-              <button type="button" className="btn btn-ghost justify-start" onClick={() => window.print()}>
-                <Download size={17} /> Save as PDF
-              </button>
-              <button
-                type="button"
-                className="btn btn-ghost justify-start"
-                onClick={() => {
-                  clearSession();
-                  navigate("/assessment");
-                }}
-              >
-                <RotateCcw size={17} /> Try for another child
-              </button>
-
-              <div className="mt-1 border-t border-line pt-4 text-[0.95rem]">
-                {user ? (
-                  <>
-                    <p className="text-muted" role="status">
-                      Signed in as <strong className="text-ink">{user.email}</strong>.{" "}
-                      {saveState === "saving" && "Saving to your registry…"}
-                      {saveState === "saved" && "Saved to your registry."}
-                      {saveState === "failed" && "We could not save to the registry just now. Your result above is unaffected."}
-                    </p>
-                    <button type="button" className="mt-2 font-semibold text-brand underline" onClick={() => logout()}>Sign out</button>
-                  </>
-                ) : (
-                  <>
-                    <p className="text-muted">Optional: sign in with Google to keep this in your private registry.</p>
-                    <button type="button" className="btn btn-ghost mt-3 !px-4 !py-2 !text-sm" onClick={async () => setSignInError(await login())}>
-                      <LogIn size={15} /> Sign in with Google
-                    </button>
-                    {signInError && <p role="alert" className="mt-2 text-sm font-semibold text-clay">{signInError}</p>}
-                  </>
-                )}
+        {/* roadmap */}
+        <section ref={roadmap} aria-labelledby="road-h" className="scroll-mt-24">
+          <Reveal>
+            <SectionHead eyebrow="How to get there" title="Your roadmap" text="Choose a field to see the stream, subjects, courses and entrance exams for students in India." />
+            <div role="tablist" aria-label="Career fields" className="mt-7 flex flex-wrap gap-2">
+              {top3.map((f) => (
+                <button key={f.field} role="tab" aria-selected={tab === f.field} onClick={() => setTab(f.field)} className={`rounded-full border px-4 py-2 text-sm font-semibold transition ${tab === f.field ? "border-brand bg-brand text-on-brand" : "border-line bg-surface hover:border-brand"}`}>{FIELDS[f.field].name}</button>
+              ))}
+            </div>
+            <div role="tabpanel" className="card mt-5 p-6 sm:p-8">
+              <h3 id="road-h" className="font-display text-2xl font-extrabold">{active.name}</h3>
+              <p className="mt-2 max-w-3xl leading-relaxed text-muted">{active.about}</p>
+              <div className="mt-7 grid gap-6 md:grid-cols-2">
+                <div><h4 className="font-display text-sm font-bold uppercase tracking-wider text-brand">Stream and subjects</h4><p className="mt-2 text-sm leading-relaxed">{active.streams}</p><ul className="mt-3 flex flex-wrap gap-1.5">{active.subjects.map((s) => <li key={s} className="chip">{s}</li>)}</ul></div>
+                <div><h4 className="font-display text-sm font-bold uppercase tracking-wider text-brand">Start this month</h4><ul className="mt-2 space-y-2 text-sm leading-relaxed">{active.startNow.map((s) => <li key={s} className="flex gap-2"><span className="mt-2 h-1.5 w-1.5 flex-none rounded-full bg-mint" aria-hidden="true" />{s}</li>)}</ul></div>
+                <div><h4 className="font-display text-sm font-bold uppercase tracking-wider text-brand">After school</h4><ul className="mt-2 space-y-2 text-sm leading-relaxed">{active.afterSchool.map((s) => <li key={s} className="flex gap-2"><GraduationCap size={16} className="mt-0.5 flex-none text-brand" aria-hidden="true" />{s}</li>)}</ul></div>
+                <div><h4 className="font-display text-sm font-bold uppercase tracking-wider text-brand">Entrance exams to know</h4><ul className="mt-2 space-y-2 text-sm leading-relaxed">{active.exams.map((s) => <li key={s} className="flex gap-2"><Compass size={16} className="mt-0.5 flex-none text-brand" aria-hidden="true" />{s}</li>)}</ul></div>
               </div>
+              <div className="mt-7 border-t border-line pt-5"><h4 className="text-sm font-bold">Example careers</h4><div className="mt-2.5 flex flex-wrap gap-2">{active.examples.map((e) => <span key={e} className="chip">{e}</span>)}</div></div>
+              <div className="mt-5 flex flex-wrap items-center gap-2 text-sm text-muted"><span className="font-semibold">Also look at:</span>{active.adjacent.map((a) => <button key={a} className="font-semibold text-brand underline-offset-4 hover:underline" onClick={() => setTab(a)}>{FIELDS[a].name}</button>)}</div>
+              <p className="mt-5 flex items-start gap-2 rounded-xl bg-sun-soft p-3.5 text-xs leading-relaxed"><Info size={15} className="mt-0.5 flex-none text-sun" aria-hidden="true" />Courses, exams and rules change. Always confirm on the official website before you decide.</p>
             </div>
           </Reveal>
         </section>
 
-        <p className="mt-10 text-center text-sm leading-relaxed text-muted">
-          A friendly snapshot from six quick answers, not a diagnosis or an exam. The recommendation comes from a model trained on a synthetic
-          dataset built from our program criteria.
-        </p>
+        {/* personal plan */}
+        <Reveal>
+          <SectionHead eyebrow="Your plan" title={advice.headline} />
+          <div className="mt-6 flex flex-wrap items-center gap-3">
+            <span className={`inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-bold ${source === "gemini" ? "bg-lilac-soft text-lilac" : "bg-line text-muted"}`}>
+              <Sparkles size={14} aria-hidden="true" /> {source === "gemini" ? "Written by the Gemini AI mentor, based on your result" : "Built-in roadmap from the trained model"}
+            </span>
+          </div>
+          <div className="mt-5 grid gap-5 lg:grid-cols-[1.15fr_1fr]">
+            <div className="card p-6 sm:p-7">
+              <p className="leading-relaxed">{advice.story}</p>
+              <ul className="mt-5 space-y-2.5">{advice.strengthsInsight.map((s) => <li key={s} className="flex gap-2.5 text-[0.95rem] leading-relaxed"><span className="mt-2 h-1.5 w-1.5 flex-none rounded-full bg-brand" aria-hidden="true" />{s}</li>)}</ul>
+              <div className="mt-6 grid gap-4 sm:grid-cols-3">
+                {advice.roadmap.map((r) => (
+                  <div key={r.horizon} className="rounded-2xl bg-brand-soft p-4">
+                    <h4 className="font-display text-sm font-extrabold text-brand">{r.horizon}</h4>
+                    <ul className="mt-2 space-y-2 text-[0.85rem] leading-relaxed">{r.steps.map((s) => <li key={s}>{s}</li>)}</ul>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-6"><p className="text-sm font-bold">Questions worth exploring</p><ul className="mt-2 space-y-1.5 text-sm text-muted">{advice.questionsToExplore.map((q) => <li key={q}>{q}</li>)}</ul></div>
+              <p className="mt-5 flex items-start gap-2 text-xs leading-relaxed text-muted"><Info size={14} className="mt-0.5 flex-none" aria-hidden="true" />{advice.realityCheck}</p>
+            </div>
+
+            <aside className="card h-fit p-6" aria-labelledby="mentor-h">
+              <h3 id="mentor-h" className="flex items-center gap-2 font-display text-lg font-extrabold"><Sparkles size={18} className="text-lilac" aria-hidden="true" /> AI mentor</h3>
+              {mentorOn === false ? (
+                <p className="mt-3 text-sm leading-relaxed text-muted">The AI mentor is not connected on this site yet, so you are seeing the built-in roadmap. Everything above still comes from the trained model and the real career data.</p>
+              ) : (
+                <>
+                  <p className="mt-3 text-sm leading-relaxed text-muted">Want a plan written just for you? Gemini reads your result and writes a personal roadmap. It is optional.</p>
+                  <details className="mt-3 rounded-xl border border-line p-3 text-xs text-muted">
+                    <summary className="cursor-pointer font-semibold text-ink">Exactly what is sent</summary>
+                    <p className="mt-2">Your class, stream, optional note, interest code, top strengths, three career fields and six career titles. Never your name, never your answers one by one.</p>
+                    <pre className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap rounded-lg bg-paper p-2 text-[0.68rem]">{JSON.stringify(sent, null, 2)}</pre>
+                  </details>
+                  <button className="btn btn-primary mt-4 w-full" onClick={ask} disabled={mentor.status === "loading" || mentorOn === null}>
+                    {mentor.status === "loading" ? <><Loader2 size={17} className="animate-spin" aria-hidden="true" /> Writing your plan…</> : mentor.status === "done" ? "Ask again" : "Ask the AI mentor"}
+                  </button>
+                  {mentor.status === "failed" && <p className="mt-3 text-sm text-clay" role="status">{FAIL_TEXT[mentor.kind ?? "network"]} Your built-in roadmap is shown instead.</p>}
+                </>
+              )}
+            </aside>
+          </div>
+        </Reveal>
+
+        {/* actions */}
+        <div className="no-print flex flex-wrap items-center justify-between gap-4 border-t border-line pt-8">
+          <p className="max-w-xl text-sm text-muted">This is guidance, not a test or a promise. Interests grow, so retake it in a year, and talk it over with a teacher, parent or counsellor.</p>
+          <div className="flex flex-wrap gap-3">
+            <button className="btn btn-ghost" onClick={() => window.print()}><Printer size={17} aria-hidden="true" /> Print or save as PDF</button>
+            <Link className="btn btn-ghost" to="/careers">Explore all fields</Link>
+            <button className="btn btn-primary" onClick={() => { clearSession(); navigate("/assessment"); }}><RotateCcw size={17} aria-hidden="true" /> Retake the quiz</button>
+          </div>
+        </div>
       </div>
     </div>
   );
