@@ -1,18 +1,43 @@
-import { Brain, BookOpen, Calculator, FlaskConical, Handshake, Lightbulb, Rocket, Sprout, Target, Users, type LucideIcon } from "lucide-react";
-import type { TraitId } from "../data/traits";
+import {
+  BookOpen, Briefcase, Calculator, Cog, Cpu, FlaskConical, GraduationCap, HeartPulse, Lightbulb, Microscope, Monitor, Palette, Scale, Sprout, Stethoscope,
+  Users, Wrench, Building2, Landmark, Brush, type LucideIcon,
+} from "lucide-react";
+import type { FeatureId } from "../data/features";
+import type { FieldId } from "../data/fields";
 
-export const TRAIT_ICONS: Record<TraitId, LucideIcon> = {
-  math: Calculator,
-  science: FlaskConical,
-  language: BookOpen,
-  focus: Target,
-  curiosity: Lightbulb,
-  social: Users,
+export const FIELD_ICONS: Record<FieldId, LucideIcon> = {
+  tech: Cpu,
+  eng: Cog,
+  sci: FlaskConical,
+  health: Stethoscope,
+  biz: Briefcase,
+  creative: Palette,
+  edu: GraduationCap,
+  law: Scale,
+  trades: Wrench,
+  agri: Sprout,
 };
 
-export const PROGRAM_ICONS: Record<string, LucideIcon> = {
-  "elite-scholars": Brain,
-  "innovation-design-lab": Rocket,
-  "collaborative-leaders": Handshake,
-  "foundation-mastery": Sprout,
+export const FEATURE_ICONS: Record<FeatureId, LucideIcon> = {
+  realistic: Wrench,
+  investigative: Microscope,
+  artistic: Brush,
+  social: Users,
+  enterprising: Landmark,
+  conventional: Building2,
+  maths: Calculator,
+  physical_science: FlaskConical,
+  life_science: Sprout,
+  computing: Monitor,
+  engineering: Cog,
+  language: BookOpen,
+  people: Users,
+  business: Briefcase,
+  arts: Palette,
+  law_public: Scale,
+  health: HeartPulse,
+  innovation: Lightbulb,
+  leadership: Landmark,
+  teamwork: Users,
+  detail: Microscope,
 };

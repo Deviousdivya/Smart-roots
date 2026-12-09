@@ -1,4 +1,4 @@
-import type { Tone } from "../data/traits";
+import type { Tone } from "../data/fields";
 
 /** Full class names are spelled out so Tailwind can see them. */
 export const TONE: Record<Tone, { soft: string; solid: string; text: string }> = {
