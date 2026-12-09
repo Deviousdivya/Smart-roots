@@ -171,10 +171,13 @@ export function validateAdvice(raw: unknown): MentorAdvice | null {
 
 // ---------------------------------------------------------------- calling Gemini
 export class MentorError extends Error {
-  constructor(public kind: "unavailable" | "upstream" | "bad_response") {
+  constructor(public kind: "unavailable" | "upstream" | "bad_response", public status?: number) {
     super(kind);
   }
 }
+
+/** Google API keys look like "AIza" followed by 35 characters. Anything else is a placeholder or a typo, so the mentor stays off. */
+export const looksLikeGeminiKey = (key: string | undefined): key is string => typeof key === "string" && /^AIza[0-9A-Za-z_-]{35}$/.test(key);
 
 export type FetchLike = (url: string, init: { method: string; headers: Record<string, string>; body: string; signal: AbortSignal }) => Promise<{
   ok: boolean;
@@ -186,8 +189,9 @@ const MODELS = (): string[] => [process.env.GEMINI_MODEL, "gemini-2.5-flash", "g
 
 /** Tries each model in turn. A model that does not exist (404) or rejects the request (400) moves to the next one. */
 export async function askGemini(request: MentorRequest, apiKey: string | undefined, fetchImpl: FetchLike = fetch as unknown as FetchLike, timeoutMs = 12000): Promise<MentorAdvice> {
-  if (!apiKey) throw new MentorError("unavailable");
+  if (!looksLikeGeminiKey(apiKey)) throw new MentorError("unavailable");
   let lastKind: MentorError["kind"] = "upstream";
+  let lastStatus: number | undefined;
   for (const model of MODELS()) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -202,8 +206,9 @@ export async function askGemini(request: MentorRequest, apiKey: string | undefin
         }),
         signal: controller.signal,
       });
+      lastStatus = res.status;
       if (res.status === 404 || res.status === 400) { lastKind = "upstream"; continue; }
-      if (!res.ok) throw new MentorError("upstream");
+      if (!res.ok) throw new MentorError("upstream", res.status);
       const data = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
       const raw = data.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
       let parsed: unknown;
@@ -218,7 +223,7 @@ export async function askGemini(request: MentorRequest, apiKey: string | undefin
       clearTimeout(timer);
     }
   }
-  throw new MentorError(lastKind);
+  throw new MentorError(lastKind, lastStatus);
 }
 
 // ---------------------------------------------------------------- the web app
@@ -239,22 +244,22 @@ app.disable("x-powered-by");
 app.use(express.json({ limit: "16kb" }));
 
 app.get("/api/health", (_req, res) => {
-  res.json({ ok: true, mentor: Boolean(process.env.GEMINI_API_KEY) });
+  res.json({ ok: true, mentor: looksLikeGeminiKey(process.env.GEMINI_API_KEY) });
 });
 
 app.post("/api/mentor", async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   const parsed = parseMentorRequest(req.body);
   if (!parsed.ok) return res.status(400).json({ error: parsed.error });
-  if (!process.env.GEMINI_API_KEY) return res.status(503).json({ error: "unavailable" });
+  if (!looksLikeGeminiKey(process.env.GEMINI_API_KEY)) return res.status(503).json({ error: "unavailable" });
   if (!allowRequest(req.ip ?? "unknown")) return res.status(429).json({ error: "rate_limited" });
   try {
     const advice = await askGemini(parsed.value, process.env.GEMINI_API_KEY);
     return res.json({ advice });
   } catch (err) {
     const kind = err instanceof MentorError ? err.kind : "upstream";
-    // never log the student's answers or free text
-    console.error("mentor request failed:", kind);
+    // never log the student's answers or free text: only the kind of failure and Google's HTTP status
+    console.error("mentor request failed:", kind, err instanceof MentorError ? (err.status ?? "") : "");
     return res.status(kind === "unavailable" ? 503 : 502).json({ error: kind });
   }
 });

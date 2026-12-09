@@ -1,8 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { GRADES as ApiGrades, STREAMS as ApiStreams, MentorError, allowRequest, askGemini, buildUserPrompt, parseMentorRequest, validateAdvice, type FetchLike, type MentorRequest } from "./index";
+import { looksLikeGeminiKey, GRADES as ApiGrades, STREAMS as ApiStreams, MentorError, allowRequest, askGemini, buildUserPrompt, parseMentorRequest, validateAdvice, type FetchLike, type MentorRequest } from "./index";
 import { GRADES, STREAMS } from "../src/data/questions";
 
+const KEY = "AIza" + "x".repeat(35);
 const good = {
   grade: "Class 10", stream: "Not chosen yet", dream: "I want to build apps that help farmers",
   interestCode: "IAS", strengths: ["Maths", "Computers & coding"], workStyle: ["Attention to detail"],
@@ -61,37 +62,37 @@ test("no API key means 'unavailable' without calling anything", async () => {
 });
 
 test("a valid Gemini answer is returned", async () => {
-  const a = await askGemini(req(), "key", () => reply(200, gemini(advice)));
+  const a = await askGemini(req(), KEY, () => reply(200, gemini(advice)));
   assert.equal(a.headline, advice.headline);
 });
 
 test("the key goes in a header, never in the URL", async () => {
   let url = "", header = "";
-  await askGemini(req(), "secret-key", (u, init) => { url = u; header = init.headers["x-goog-api-key"]; return reply(200, gemini(advice)); });
-  assert.ok(!url.includes("secret-key"));
-  assert.equal(header, "secret-key");
+  await askGemini(req(), "AIza" + "S".repeat(35), (u, init) => { url = u; header = init.headers["x-goog-api-key"]; return reply(200, gemini(advice)); });
+  assert.ok(!url.includes("AIza"));
+  assert.equal(header, "AIza" + "S".repeat(35));
 });
 
 test("a missing model (404) falls through to the next model", async () => {
   const seen: string[] = [];
-  const a = await askGemini(req(), "key", (u) => { seen.push(u); return seen.length === 1 ? reply(404, {}) : reply(200, gemini(advice)); });
+  const a = await askGemini(req(), KEY, (u) => { seen.push(u); return seen.length === 1 ? reply(404, {}) : reply(200, gemini(advice)); });
   assert.equal(seen.length, 2);
   assert.ok(a);
 });
 
 test("rate limit or server error from Gemini is reported as upstream", async () => {
-  await assert.rejects(askGemini(req(), "key", () => reply(429, {})), (e: MentorError) => e.kind === "upstream");
-  await assert.rejects(askGemini(req(), "key", () => reply(500, {})), (e: MentorError) => e.kind === "upstream");
+  await assert.rejects(askGemini(req(), KEY, () => reply(429, {})), (e: MentorError) => e.kind === "upstream");
+  await assert.rejects(askGemini(req(), KEY, () => reply(500, {})), (e: MentorError) => e.kind === "upstream");
 });
 
 test("an answer that is not valid advice is reported as bad_response", async () => {
-  await assert.rejects(askGemini(req(), "key", () => reply(200, gemini({ headline: "hi" }))), (e: MentorError) => e.kind === "bad_response");
-  await assert.rejects(askGemini(req(), "key", () => reply(200, { candidates: [{ content: { parts: [{ text: "not json" }] } }] })), (e: MentorError) => e.kind === "bad_response");
+  await assert.rejects(askGemini(req(), KEY, () => reply(200, gemini({ headline: "hi" }))), (e: MentorError) => e.kind === "bad_response");
+  await assert.rejects(askGemini(req(), KEY, () => reply(200, { candidates: [{ content: { parts: [{ text: "not json" }] } }] })), (e: MentorError) => e.kind === "bad_response");
 });
 
 test("a request that hangs is cut off", async () => {
   const hang: FetchLike = (_u, init) => new Promise((_res, rej) => init.signal.addEventListener("abort", () => rej(new Error("aborted"))));
-  await assert.rejects(askGemini(req(), "key", hang, 30), (e: MentorError) => e.kind === "upstream");
+  await assert.rejects(askGemini(req(), KEY, hang, 30), (e: MentorError) => e.kind === "upstream");
 });
 
 test("each address gets 20 mentor requests an hour", () => {
@@ -100,4 +101,17 @@ test("each address gets 20 mentor requests an hour", () => {
   assert.equal(allowRequest("1.2.3.4", t, 20), false);
   assert.equal(allowRequest("5.6.7.8", t, 20), true);
   assert.equal(allowRequest("1.2.3.4", t + 3_600_001, 20), true);
+});
+
+test("a placeholder or malformed key is treated as 'not configured'", async () => {
+  assert.equal(looksLikeGeminiKey(KEY), true);
+  for (const bad of [undefined, "", "your-key-here", "abcdefghijk", "AIza123"]) assert.equal(looksLikeGeminiKey(bad), false);
+  let called = false;
+  await assert.rejects(askGemini(req(), "abcdefghijk", () => { called = true; return reply(200, {}); }), (e: MentorError) => e.kind === "unavailable");
+  assert.equal(called, false);
+});
+
+test("the upstream status is kept for the server log", async () => {
+  await assert.rejects(askGemini(req(), KEY, () => reply(500, {})), (e: MentorError) => e.status === 500);
+  await assert.rejects(askGemini(req(), KEY, () => reply(404, {})), (e: MentorError) => e.status === 404);
 });
