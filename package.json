@@ -9,10 +9,9 @@
     "preview": "vite preview",
     "clean": "rm -rf dist",
     "lint": "tsc --noEmit",
-    "test": "tsx --test src/ml/predict.test.ts src/lib/assessment.test.ts src/lib/report.test.ts",
-    "ml:data": "python ml/generate_dataset.py",
-    "ml:train": "python ml/train.py",
-    "ml:check": "node ml/check_parity.mjs"
+    "test": "tsx --test src/ml/career.test.ts src/lib/analysis.test.ts src/lib/mentor.test.ts api/mentor.test.ts",
+    "ml:data": "python ml/build_careers.py",
+    "ml:train": "python ml/train.py"
   },
   "dependencies": {
     "@tailwindcss/typography": "^0.5.19",
@@ -20,13 +19,11 @@
     "@vitejs/plugin-react": "^5.0.4",
     "dotenv": "^17.2.3",
     "express": "^4.21.2",
-    "firebase": "^12.12.1",
     "lucide-react": "^0.546.0",
     "motion": "^12.23.24",
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
     "react-router-dom": "^7.18.7",
-    "resend": "^6.12.3",
     "vite": "^6.2.3"
   },
   "devDependencies": {

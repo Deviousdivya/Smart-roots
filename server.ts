@@ -9,7 +9,7 @@ dotenv.config();
 const app = express();
 
 async function setupServer() {
-  const PORT = 3000;
+  const PORT = Number(process.env.PORT) || 3000;
 
   // The same Express app that Vercel runs as a function (health check + email report).
   app.use(api);
