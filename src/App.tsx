@@ -5,7 +5,8 @@ import Home from "./pages/Home";
 
 const Assessment = lazy(() => import("./pages/Assessment"));
 const Result = lazy(() => import("./pages/Result"));
-const Programs = lazy(() => import("./pages/Programs"));
+const Careers = lazy(() => import("./pages/Careers"));
+const About = lazy(() => import("./pages/About"));
 const Privacy = lazy(() => import("./pages/Privacy"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
@@ -25,7 +26,8 @@ export default function App() {
           <Route index element={<Home />} />
           <Route path="assessment" element={<Assessment />} />
           <Route path="result" element={<Result />} />
-          <Route path="programs" element={<Programs />} />
+          <Route path="careers" element={<Careers />} />
+          <Route path="about" element={<About />} />
           <Route path="privacy" element={<Privacy />} />
           <Route path="*" element={<NotFound />} />
         </Route>

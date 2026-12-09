@@ -4,8 +4,9 @@ import { Menu, X } from "lucide-react";
 import { Logo } from "./Logo";
 
 const NAV = [
-  { to: "/programs", label: "Learning styles" },
+  { to: "/careers", label: "Careers" },
   { to: "/#how-it-works", label: "How it works" },
+  { to: "/about", label: "About" },
   { to: "/#faq", label: "FAQ" },
   { to: "/privacy", label: "Privacy" },
 ];
@@ -111,14 +112,15 @@ export default function Layout() {
             <div>
               <Logo />
               <p className="mt-3 max-w-sm text-[0.95rem] leading-relaxed text-muted">
-                A one-minute quiz that shows parents what their child is naturally good at and how to help them grow.
+                A free career quiz for students. See what you are naturally good at and where those strengths could lead.
               </p>
             </div>
             <nav aria-label="Explore">
               <p className="font-display text-sm font-bold uppercase tracking-wider text-muted">Explore</p>
               <ul className="mt-3 space-y-2">
                 <li><Link className="font-medium hover:text-brand" to="/assessment">Free quiz</Link></li>
-                <li><Link className="font-medium hover:text-brand" to="/programs">Learning styles</Link></li>
+                <li><Link className="font-medium hover:text-brand" to="/careers">Career fields</Link></li>
+                <li><Link className="font-medium hover:text-brand" to="/about">About</Link></li>
                 <li><Link className="font-medium hover:text-brand" to="/#faq">FAQ</Link></li>
               </ul>
             </nav>
@@ -132,7 +134,7 @@ export default function Layout() {
           </div>
           <div className="border-t border-line">
             <p className="container-page py-4 text-sm leading-relaxed text-muted">
-              Smartroots gives friendly guidance, not a diagnosis or an exam. It does not replace advice from your child's teachers.
+              Smartroots gives friendly guidance, not a test or a promise. It does not replace advice from your teachers, family or a career counsellor. Career data: O*NET (USDOL/ETA, CC BY 4.0).
             </p>
           </div>
         </footer>
