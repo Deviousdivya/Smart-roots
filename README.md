@@ -116,7 +116,7 @@ Smart-roots/
 ```bash
 npm install
 npm run dev          # http://localhost:3000 (set PORT to change it)
-npm test             # 37 tests
+npm test             # 48 tests (also run by GitHub Actions on every push)
 npm run build        # production build + prerendered pages
 ```
 
