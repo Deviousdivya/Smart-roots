@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { motion, useReducedMotion } from "motion/react";
-import { ArrowRight, Compass, GraduationCap, Info, Loader2, Printer, RotateCcw, Sparkles, TriangleAlert } from "lucide-react";
+import { ArrowRight, Compass, Download, GraduationCap, Info, Loader2, Printer, RotateCcw, Sparkles, TriangleAlert } from "lucide-react";
 import { Bars } from "../components/Bars";
 import { FIELD_ICONS } from "../components/icons";
 import { Reveal } from "../components/Reveal";
@@ -10,6 +10,7 @@ import { FIELDS, JOB_ZONE_LEVEL, type FieldId } from "../data/fields";
 import { FEATURES } from "../data/features";
 import { analyze, type Analysis } from "../lib/analysis";
 import { BAND_LABEL, MentorUnavailable, askMentor, bandFor, builtInAdvice, buildMentorRequest, type AdviceSource, type MentorAdvice, type MentorFailure } from "../lib/mentor";
+import { buildExport, exportFileName } from "../lib/exportResults";
 import { clearSession, isComplete, loadSession } from "../lib/session";
 import { useSeo } from "../seo/useSeo";
 
@@ -43,6 +44,15 @@ function Skeleton() {
       </div>
     </div>
   );
+}
+
+function downloadJson(name: string, data: unknown) {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export default function Result() {
@@ -312,6 +322,7 @@ export default function Result() {
           <p className="max-w-xl text-sm text-muted">This is guidance, not a test or a promise. Interests grow, so retake it in a year, and talk it over with a teacher, parent or counsellor.</p>
           <div className="flex flex-wrap gap-3">
             <button className="btn btn-ghost" onClick={() => window.print()}><Printer size={17} aria-hidden="true" /> Print or save as PDF</button>
+            <button className="btn btn-ghost" onClick={() => downloadJson(exportFileName(session.profile), buildExport(analysis, session.profile))}><Download size={17} aria-hidden="true" /> Download my results</button>
             <Link className="btn btn-ghost" to="/careers">Explore all fields</Link>
             <button className="btn btn-primary" onClick={() => { clearSession(); navigate("/assessment"); }}><RotateCcw size={17} aria-hidden="true" /> Retake the quiz</button>
           </div>
