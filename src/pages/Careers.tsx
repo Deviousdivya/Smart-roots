@@ -1,13 +1,22 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Search } from "lucide-react";
+import { ArrowRight, Search, Star } from "lucide-react";
 import { FIELD_ICONS } from "../components/icons";
 import { Reveal } from "../components/Reveal";
 import { TONE } from "../components/tones";
 import { FIELDS, FIELD_IDS, JOB_ZONE_LEVEL, type FieldId } from "../data/fields";
 import { searchCareers } from "../lib/careerSearch";
+import { clearShortlist, loadShortlist, toggleShortlist } from "../lib/shortlist";
 import { loadCareers, type CareerRecord } from "../ml/runtime";
 import { useSeo } from "../seo/useSeo";
+
+function StarButton({ career, saved, onToggle }: { career: CareerRecord; saved: boolean; onToggle: (code: string) => void }) {
+  return (
+    <button type="button" onClick={() => onToggle(career.c)} aria-pressed={saved} aria-label={`${saved ? "Remove" : "Save"} ${career.t} ${saved ? "from" : "to"} my shortlist`} className="rounded-full p-1 text-muted hover:text-brand">
+      <Star size={16} className={saved ? "fill-current text-brand" : ""} aria-hidden="true" />
+    </button>
+  );
+}
 
 export default function Careers() {
   useSeo("/careers");
@@ -17,6 +26,9 @@ export default function Careers() {
   const [query, setQuery] = useState("");
   const [fieldFilter, setFieldFilter] = useState<FieldId | "">("");
   const [zoneFilter, setZoneFilter] = useState(0);
+  const [saved, setSaved] = useState<string[]>(() => loadShortlist());
+  const toggle = (code: string) => setSaved(toggleShortlist(code));
+  const savedCareers = careers.filter((c) => saved.includes(c.c));
 
   useEffect(() => {
     let live = true;
@@ -70,7 +82,7 @@ export default function Careers() {
               <ul className="divide-y divide-line">
                 {found.map((c) => (
                   <li key={c.c} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 p-2.5">
-                    <span className="font-display text-[0.95rem] font-bold">{c.t}</span>
+                    <span className="flex items-center gap-1"><StarButton career={c} saved={saved.includes(c.c)} onToggle={toggle} /><span className="font-display text-[0.95rem] font-bold">{c.t}</span></span>
                     <span className="text-xs font-semibold text-muted">{FIELDS[c.f].name} · {JOB_ZONE_LEVEL[c.z]}</span>
                   </li>
                 ))}
@@ -79,6 +91,24 @@ export default function Careers() {
           </div>
         )}
       </div>
+
+      {savedCareers.length > 0 && (
+        <section className="card mt-8 max-w-xl p-5" aria-labelledby="shortlist-h">
+          <div className="flex items-center justify-between gap-3">
+            <h2 id="shortlist-h" className="font-display text-lg font-extrabold">My shortlist ({savedCareers.length})</h2>
+            <button className="text-sm font-semibold text-brand hover:underline" onClick={() => { clearShortlist(); setSaved([]); }}>Clear</button>
+          </div>
+          <ul className="mt-3 divide-y divide-line">
+            {savedCareers.map((c) => (
+              <li key={c.c} className="flex flex-wrap items-baseline justify-between gap-x-3 py-2">
+                <span className="flex items-center gap-1"><StarButton career={c} saved onToggle={toggle} /><span className="font-display text-[0.95rem] font-bold">{c.t}</span></span>
+                <span className="text-xs font-semibold text-muted">{FIELDS[c.f].name} · {JOB_ZONE_LEVEL[c.z]}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3 text-xs text-muted">Saved in this browser only.</p>
+        </section>
+      )}
 
       <div className="mt-12 grid gap-5 md:grid-cols-2">
         {FIELD_IDS.map((id, i) => {
@@ -111,7 +141,7 @@ export default function Careers() {
                     {list.length > 0 && (
                       <div>
                         <h3 className="font-display font-bold text-brand">{list.length} real careers in this field</h3>
-                        <ul className="mt-2 grid gap-x-4 gap-y-1 sm:grid-cols-2">{shown.map((c) => <li key={c.c}>{c.t}</li>)}</ul>
+                        <ul className="mt-2 grid gap-x-4 gap-y-1 sm:grid-cols-2">{shown.map((c) => <li key={c.c} className="flex items-center gap-1"><StarButton career={c} saved={saved.includes(c.c)} onToggle={toggle} />{c.t}</li>)}</ul>
                         {list.length > 10 && <button className="mt-2 font-semibold text-brand hover:underline" onClick={() => setShowAll(!showAll)}>{showAll ? "Show fewer" : `Show all ${list.length}`}</button>}
                       </div>
                     )}
