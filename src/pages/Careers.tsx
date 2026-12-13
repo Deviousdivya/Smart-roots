@@ -5,6 +5,7 @@ import { FIELD_ICONS } from "../components/icons";
 import { Reveal } from "../components/Reveal";
 import { TONE } from "../components/tones";
 import { FIELDS, FIELD_IDS, JOB_ZONE_LEVEL, type FieldId } from "../data/fields";
+import { searchCareers } from "../lib/careerSearch";
 import { loadCareers, type CareerRecord } from "../ml/runtime";
 import { useSeo } from "../seo/useSeo";
 
@@ -14,6 +15,8 @@ export default function Careers() {
   const [open, setOpen] = useState<FieldId | null>(null);
   const [showAll, setShowAll] = useState(false);
   const [query, setQuery] = useState("");
+  const [fieldFilter, setFieldFilter] = useState<FieldId | "">("");
+  const [zoneFilter, setZoneFilter] = useState(0);
 
   useEffect(() => {
     let live = true;
@@ -28,7 +31,7 @@ export default function Careers() {
   }, [careers]);
 
   const q = query.trim().toLowerCase();
-  const found = q.length >= 2 ? careers.filter((c) => c.t.toLowerCase().includes(q)).slice(0, 24) : [];
+  const found = searchCareers(careers, query, { field: fieldFilter || null, zone: zoneFilter || null });
 
   return (
     <div className="container-page py-12 sm:py-16">
@@ -44,6 +47,22 @@ export default function Careers() {
         <div className="relative">
           <Search size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" aria-hidden="true" />
           <input id="search" className="field !pl-11" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search careers: nurse, pilot, game, teacher…" disabled={!careers.length} />
+        </div>
+        <div className="mt-3 flex flex-wrap gap-3">
+          <label className="text-sm font-semibold">
+            <span className="sr-only">Filter by field</span>
+            <select className="field !py-2" value={fieldFilter} onChange={(e) => setFieldFilter(e.target.value as FieldId | "")}>
+              <option value="">All fields</option>
+              {FIELD_IDS.map((id) => <option key={id} value={id}>{FIELDS[id].name}</option>)}
+            </select>
+          </label>
+          <label className="text-sm font-semibold">
+            <span className="sr-only">Filter by education needed</span>
+            <select className="field !py-2" value={zoneFilter} onChange={(e) => setZoneFilter(Number(e.target.value))}>
+              <option value={0}>Any education level</option>
+              {Object.entries(JOB_ZONE_LEVEL).map(([z, label]) => <option key={z} value={z}>{label}</option>)}
+            </select>
+          </label>
         </div>
         {q.length >= 2 && (
           <div className="card mt-3 p-3" role="region" aria-label="Search results" aria-live="polite">
