@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist",
     "lint": "tsc --noEmit",
-    "test": "tsx --test src/ml/career.test.ts src/lib/analysis.test.ts src/lib/mentor.test.ts src/lib/session.test.ts src/lib/careerSearch.test.ts src/lib/shortlist.test.ts api/mentor.test.ts api/routes.test.ts",
+    "test": "tsx --test src/ml/career.test.ts src/lib/analysis.test.ts src/lib/mentor.test.ts src/lib/session.test.ts src/lib/careerSearch.test.ts src/lib/shortlist.test.ts src/lib/exportResults.test.ts api/mentor.test.ts api/routes.test.ts",
     "ml:data": "python ml/build_careers.py",
     "ml:train": "python ml/train.py"
   },
