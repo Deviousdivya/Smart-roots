@@ -116,9 +116,15 @@ Smart-roots/
 ```bash
 npm install
 npm run dev          # http://localhost:3000 (set PORT to change it)
-npm test             # 53 tests (also run by GitHub Actions on every push)
+npm test             # 66 tests (also run by GitHub Actions on every push)
 npm run build        # production build + prerendered pages
 ```
+
+### Features beyond the quiz
+- **Career search** on `/careers` ranks title matches first and can be filtered by field and education level.
+- **Shortlist**: star careers to keep a private list in this browser.
+- **Download my results** saves a JSON snapshot (no raw answers) from the results page.
+- **Installable**: a web app manifest lets phones add the quiz to the home screen.
 
 ### Environment variables (optional)
 
