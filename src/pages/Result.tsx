@@ -11,6 +11,7 @@ import { FEATURES } from "../data/features";
 import { analyze, type Analysis } from "../lib/analysis";
 import { BAND_LABEL, MentorUnavailable, askMentor, bandFor, builtInAdvice, buildMentorRequest, type AdviceSource, type MentorAdvice, type MentorFailure } from "../lib/mentor";
 import { buildExport, exportFileName } from "../lib/exportResults";
+import { describeChange, entryFrom, recordResult, type HistoryEntry } from "../lib/history";
 import { clearSession, isComplete, loadSession } from "../lib/session";
 import { useSeo } from "../seo/useSeo";
 
@@ -66,6 +67,7 @@ export default function Result() {
   const [mentorOn, setMentorOn] = useState<boolean | null>(null);
   const [mentor, setMentor] = useState<{ status: "idle" | "loading" | "done" | "failed"; advice?: MentorAdvice; kind?: MentorFailure }>({ status: "idle" });
   const roadmap = useRef<HTMLElement>(null);
+  const [history, setHistory] = useState<HistoryEntry[]>([]);
 
   const valid = !!session && isComplete(session.answers);
 
@@ -77,6 +79,10 @@ export default function Result() {
       .catch(() => live && setError(true));
     return () => { live = false; };
   }, [valid, session]);
+
+  useEffect(() => {
+    if (analysis) setHistory(recordResult(entryFrom(analysis)));
+  }, [analysis]);
 
   useEffect(() => {
     let live = true;
@@ -316,6 +322,23 @@ export default function Result() {
             </aside>
           </div>
         </Reveal>
+
+        {history.length > 1 && (
+          <section className="no-print card p-5" aria-labelledby="history-h">
+            <h2 id="history-h" className="font-display text-lg font-extrabold">Your earlier results</h2>
+            <p className="mt-1 text-sm text-muted">{describeChange(history)}</p>
+            <ol className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
+              {[...history].reverse().map((h) => (
+                <li key={h.at} className="rounded-xl border border-line p-3">
+                  <span className="font-semibold">{new Date(h.at).toLocaleDateString()}</span> · code {h.interestCode}
+                  <br />
+                  {h.fields.map((f) => `${FIELDS[f.field as FieldId]?.name ?? f.field} ${f.percent}%`).join(" · ")}
+                </li>
+              ))}
+            </ol>
+            <p className="mt-2 text-xs text-muted">Saved in this browser only.</p>
+          </section>
+        )}
 
         {/* actions */}
         <div className="no-print flex flex-wrap items-center justify-between gap-4 border-t border-line pt-8">
