@@ -10,7 +10,7 @@ import { FIELDS, JOB_ZONE_LEVEL, type FieldId } from "../data/fields";
 import { FEATURES } from "../data/features";
 import { analyze, type Analysis } from "../lib/analysis";
 import { BAND_LABEL, MentorUnavailable, askMentor, bandFor, builtInAdvice, buildMentorRequest, type AdviceSource, type MentorAdvice, type MentorFailure } from "../lib/mentor";
-import { buildExport, exportFileName } from "../lib/exportResults";
+import { buildExport, exportFileName, summaryText } from "../lib/exportResults";
 import { describeChange, entryFrom, recordResult, type HistoryEntry } from "../lib/history";
 import { clearSession, isComplete, loadSession } from "../lib/session";
 import { useSeo } from "../seo/useSeo";
@@ -68,6 +68,7 @@ export default function Result() {
   const [mentor, setMentor] = useState<{ status: "idle" | "loading" | "done" | "failed"; advice?: MentorAdvice; kind?: MentorFailure }>({ status: "idle" });
   const roadmap = useRef<HTMLElement>(null);
   const [history, setHistory] = useState<HistoryEntry[]>([]);
+  const [copied, setCopied] = useState(false);
 
   const valid = !!session && isComplete(session.answers);
 
@@ -89,6 +90,17 @@ export default function Result() {
     fetch("/api/health").then((r) => r.json()).then((j) => live && setMentorOn(Boolean(j?.mentor))).catch(() => live && setMentorOn(false));
     return () => { live = false; };
   }, []);
+
+  const copySummary = async () => {
+    if (!analysis || !session) return;
+    try {
+      await navigator.clipboard.writeText(summaryText(buildExport(analysis, session.profile)));
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      /* clipboard blocked: the download button still works */
+    }
+  };
 
   if (!valid || !session) return <Navigate to="/assessment" replace />;
   if (error) {
@@ -346,6 +358,7 @@ export default function Result() {
           <div className="flex flex-wrap gap-3">
             <button className="btn btn-ghost" onClick={() => window.print()}><Printer size={17} aria-hidden="true" /> Print or save as PDF</button>
             <button className="btn btn-ghost" onClick={() => downloadJson(exportFileName(session.profile), buildExport(analysis, session.profile))}><Download size={17} aria-hidden="true" /> Download my results</button>
+            <button className="btn btn-ghost" onClick={copySummary}>{copied ? "Copied!" : "Copy a summary"}</button>
             <Link className="btn btn-ghost" to="/careers">Explore all fields</Link>
             <button className="btn btn-primary" onClick={() => { clearSession(); navigate("/assessment"); }}><RotateCcw size={17} aria-hidden="true" /> Retake the quiz</button>
           </div>
