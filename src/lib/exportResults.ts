@@ -41,3 +41,14 @@ export function exportFileName(profile: Profile, now: Date = new Date()): string
   const slug = profile.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 30);
   return `smartroots-${slug ? slug + "-" : ""}${now.toISOString().slice(0, 10)}.json`;
 }
+
+/** A short plain-text summary a student can paste into a message or note. */
+export function summaryText(out: ResultsExport): string {
+  const lines = [`My Smartroots results${out.profile.name ? ` (${out.profile.name})` : ""}`, `Interest code: ${out.interestCode}`, "", "Fields that fit:"];
+  for (const f of out.fields.slice(0, 3)) lines.push(`- ${f.name}: ${f.matchPercent}% (${f.band})`);
+  lines.push("", "Careers to look at:");
+  for (const c of out.careers.slice(0, 5)) lines.push(`- ${c.title} (${c.matchPercent}% match)`);
+  if (out.strengths.topSubjects.length) lines.push("", `Strongest subjects: ${out.strengths.topSubjects.join(", ")}`);
+  lines.push("", "This is guidance, not a test. Talk it over with a teacher, parent or counsellor.");
+  return lines.join("\n");
+}

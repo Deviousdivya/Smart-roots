@@ -26,3 +26,18 @@ test("file names are slugged and dated", () => {
   assert.equal(exportFileName({ ...profile, name: "  " }, NOW), "smartroots-2026-12-13.json");
   assert.equal(exportFileName({ ...profile, name: "../../Evil<script>" }, NOW), "smartroots-evil-script-2026-12-13.json");
 });
+
+import { summaryText } from "./exportResults";
+
+test("the text summary lists fields, careers and the disclaimer, and omits an empty name", async () => {
+  const answers = Object.fromEntries(ALL_QUESTIONS.map((q, i) => [q.id, (i % 5) + 1]));
+  const analysis = await analyze(answers);
+  const named = summaryText(buildExport(analysis, { ...profile }, NOW));
+  assert.match(named, /^My Smartroots results \(Asha Rao\)/);
+  assert.match(named, /Fields that fit:/);
+  assert.match(named, /Careers to look at:/);
+  assert.match(named, /guidance, not a test/);
+  assert.equal(named.split("\n").filter((l) => l.startsWith("- ")).length, 3 + 5);
+  const anon = summaryText(buildExport(analysis, { ...profile, name: "" }, NOW));
+  assert.match(anon, /^My Smartroots results\n/);
+});
