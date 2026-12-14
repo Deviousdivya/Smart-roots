@@ -6,6 +6,7 @@ import { Reveal } from "../components/Reveal";
 import { TONE } from "../components/tones";
 import { FIELDS, FIELD_IDS, JOB_ZONE_LEVEL, type FieldId } from "../data/fields";
 import { searchCareers } from "../lib/careerSearch";
+import { similarCareers } from "../lib/similar";
 import { clearShortlist, loadShortlist, toggleShortlist } from "../lib/shortlist";
 import { loadCareers, type CareerRecord } from "../ml/runtime";
 import { useSeo } from "../seo/useSeo";
@@ -29,6 +30,7 @@ export default function Careers() {
   const [saved, setSaved] = useState<string[]>(() => loadShortlist());
   const toggle = (code: string) => setSaved(toggleShortlist(code));
   const savedCareers = careers.filter((c) => saved.includes(c.c));
+  const [similarOf, setSimilarOf] = useState<string | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -103,6 +105,16 @@ export default function Careers() {
               <li key={c.c} className="flex flex-wrap items-baseline justify-between gap-x-3 py-2">
                 <span className="flex items-center gap-1"><StarButton career={c} saved onToggle={toggle} /><span className="font-display text-[0.95rem] font-bold">{c.t}</span></span>
                 <span className="text-xs font-semibold text-muted">{FIELDS[c.f].name} · {JOB_ZONE_LEVEL[c.z]}</span>
+                <div className="w-full pl-7">
+                  <button type="button" className="text-xs font-semibold text-brand hover:underline" aria-expanded={similarOf === c.c} onClick={() => setSimilarOf(similarOf === c.c ? null : c.c)}>
+                    {similarOf === c.c ? "Hide similar careers" : "Show similar careers"}
+                  </button>
+                  {similarOf === c.c && (
+                    <ul className="mt-1.5 flex flex-wrap gap-1.5" aria-label={`Careers similar to ${c.t}`}>
+                      {similarCareers(careers, c.c, 5).map((s) => <li key={s.c} className="chip">{s.t}</li>)}
+                    </ul>
+                  )}
+                </div>
               </li>
             ))}
           </ul>
