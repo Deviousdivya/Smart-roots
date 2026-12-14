@@ -6,10 +6,47 @@ import { Reveal } from "../components/Reveal";
 import { TONE } from "../components/tones";
 import { FIELDS, FIELD_IDS, JOB_ZONE_LEVEL, type FieldId } from "../data/fields";
 import { searchCareers } from "../lib/careerSearch";
+import { compareCareers } from "../lib/compare";
 import { similarCareers } from "../lib/similar";
 import { clearShortlist, loadShortlist, toggleShortlist } from "../lib/shortlist";
 import { loadCareers, type CareerRecord } from "../ml/runtime";
 import { useSeo } from "../seo/useSeo";
+
+function Compare({ list }: { list: CareerRecord[] }) {
+  const [ia, setIa] = useState(0);
+  const [ib, setIb] = useState(1);
+  const a = list[Math.min(ia, list.length - 1)];
+  const b = list[Math.min(ib, list.length - 1)];
+  const result = a && b && a !== b ? compareCareers(a, b) : null;
+  const pick = (value: number, set: (n: number) => void, label: string) => (
+    <label className="text-sm font-semibold">
+      <span className="sr-only">{label}</span>
+      <select className="field !py-2" value={value} onChange={(e) => set(Number(e.target.value))}>
+        {list.map((c, i) => <option key={c.c} value={i}>{c.t}</option>)}
+      </select>
+    </label>
+  );
+  return (
+    <div className="mt-5 border-t border-line pt-4">
+      <h3 className="font-display text-base font-extrabold">Compare two careers</h3>
+      <div className="mt-2 flex flex-wrap gap-2">{pick(ia, setIa, "First career")}{pick(ib, setIb, "Second career")}</div>
+      {!result ? <p className="mt-2 text-sm text-muted">Pick two different careers.</p> : (
+        <div className="mt-3 grid gap-3 text-sm sm:grid-cols-2" aria-live="polite">
+          <div>
+            <h4 className="font-bold text-brand">Both lean on</h4>
+            <p className="mt-1">{result.shared.length ? result.shared.map((g) => g.label).join(", ") : "Nothing in common stands out."}</p>
+          </div>
+          <div>
+            <h4 className="font-bold text-brand">Biggest differences</h4>
+            <ul className="mt-1 space-y-0.5">
+              {result.differences.map((g) => <li key={g.feature}>{g.label}: more for <strong>{g.diff > 0 ? a.t : b.t}</strong></li>)}
+            </ul>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
 function StarButton({ career, saved, onToggle }: { career: CareerRecord; saved: boolean; onToggle: (code: string) => void }) {
   return (
@@ -118,6 +155,7 @@ export default function Careers() {
               </li>
             ))}
           </ul>
+          {savedCareers.length >= 2 && <Compare list={savedCareers} />}
           <p className="mt-3 text-xs text-muted">Saved in this browser only.</p>
         </section>
       )}
