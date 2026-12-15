@@ -50,3 +50,22 @@ test("mentor responses are never cached", async () => {
   const res = await post("/api/mentor", "{}");
   assert.equal(res.headers.get("cache-control"), "no-store");
 });
+
+test("career search returns ranked matches without the model vectors", async () => {
+  const body = await (await fetch(base + "/api/careers?q=nurse&limit=5")).json();
+  assert.ok(body.count > 0 && body.count <= 5);
+  assert.ok(body.careers[0].title.toLowerCase().includes("nurs"));
+  assert.deepEqual(Object.keys(body.careers[0]).sort(), ["code", "description", "field", "jobZone", "title"]);
+});
+
+test("career search filters by field and zone and ignores bad values", async () => {
+  const health = await (await fetch(base + "/api/careers?q=nurse&field=health")).json();
+  assert.ok(health.careers.every((c: { field: string }) => c.field === "health"));
+  const bad = await (await fetch(base + "/api/careers?q=nurse&field=__proto__&zone=99&limit=-3")).json();
+  assert.ok(bad.count >= 1 && bad.count <= 24);
+});
+
+test("a short or missing query returns an empty list, not an error", async () => {
+  assert.deepEqual(await (await fetch(base + "/api/careers")).json(), { count: 0, careers: [] });
+  assert.equal((await fetch(base + "/api/careers?q=a")).status, 200);
+});

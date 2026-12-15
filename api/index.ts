@@ -249,6 +249,22 @@ app.get("/api/health", (_req, res) => {
   res.json({ ok: true, mentor: looksLikeGeminiKey(process.env.GEMINI_API_KEY) });
 });
 
+// Public, read-only career search over the same 532-career table the app uses (no student data involved).
+let careerTable: Promise<import("../src/ml/runtime").CareerRecord[]> | null = null;
+const loadTable = () => (careerTable ??= import("../src/ml/careers.json").then((m) => (m as unknown as { careers: import("../src/ml/runtime").CareerRecord[] }).careers));
+
+app.get("/api/careers", async (req, res) => {
+  const { searchCareers } = await import("../src/lib/careerSearch");
+  const { FIELD_IDS } = await import("../src/data/fields");
+  const q = typeof req.query.q === "string" ? req.query.q.slice(0, 80) : "";
+  const field = typeof req.query.field === "string" && (FIELD_IDS as readonly string[]).includes(req.query.field) ? (req.query.field as (typeof FIELD_IDS)[number]) : null;
+  const zone = [3, 4, 5].includes(Number(req.query.zone)) ? Number(req.query.zone) : null;
+  const limit = Math.min(50, Math.max(1, Number(req.query.limit) || 24));
+  const hits = searchCareers(await loadTable(), q, { field, zone, limit });
+  res.setHeader("Cache-Control", "public, max-age=3600");
+  res.json({ count: hits.length, careers: hits.map((c) => ({ code: c.c, title: c.t, description: c.d, field: c.f, jobZone: c.z })) });
+});
+
 app.post("/api/mentor", async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   const parsed = parseMentorRequest(req.body);
