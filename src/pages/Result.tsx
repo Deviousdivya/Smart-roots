@@ -8,7 +8,9 @@ import { Reveal } from "../components/Reveal";
 import { TONE } from "../components/tones";
 import { FIELDS, JOB_ZONE_LEVEL, type FieldId } from "../data/fields";
 import { FEATURES } from "../data/features";
-import { analyze, type Analysis } from "../lib/analysis";
+import { analyze, featureRatings, type Analysis } from "../lib/analysis";
+import { growthAreas } from "../lib/growth";
+import { loadCareers, type CareerRecord } from "../ml/runtime";
 import { BAND_LABEL, MentorUnavailable, askMentor, bandFor, builtInAdvice, buildMentorRequest, type AdviceSource, type MentorAdvice, type MentorFailure } from "../lib/mentor";
 import { buildExport, exportFileName, summaryText } from "../lib/exportResults";
 import { describeChange, entryFrom, recordResult, type HistoryEntry } from "../lib/history";
@@ -69,6 +71,7 @@ export default function Result() {
   const roadmap = useRef<HTMLElement>(null);
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [copied, setCopied] = useState(false);
+  const [records, setRecords] = useState<Map<string, CareerRecord>>(new Map());
 
   const valid = !!session && isComplete(session.answers);
 
@@ -80,6 +83,13 @@ export default function Result() {
       .catch(() => live && setError(true));
     return () => { live = false; };
   }, [valid, session]);
+
+  useEffect(() => {
+    if (!analysis) return;
+    let live = true;
+    loadCareers().then((all) => live && setRecords(new Map(all.map((c) => [c.c, c])))).catch(() => undefined);
+    return () => { live = false; };
+  }, [analysis]);
 
   useEffect(() => {
     if (analysis) setHistory(recordResult(entryFrom(analysis)));
@@ -257,6 +267,11 @@ export default function Result() {
                   <p className="mt-1 text-xs font-semibold text-muted">{FIELDS[c.field].name} · {JOB_ZONE_LEVEL[c.jobZone] ?? "Training varies"}</p>
                   <p className="mt-3 flex-1 text-sm leading-relaxed text-muted">{c.description}</p>
                   {c.because.length > 0 && <div className="mt-3.5 flex flex-wrap gap-1.5">{c.because.map((b) => <span key={b} className="chip !text-[0.72rem]">{b}</span>)}</div>}
+                  {(() => {
+                    const rec = records.get(c.code);
+                    const grow = rec ? growthAreas(featureRatings(session.answers), rec, 3) : [];
+                    return grow.length > 0 ? <p className="mt-3 text-xs text-muted"><span className="font-bold text-brand">To grow toward this:</span> {grow.map((g) => g.label).join(", ")}</p> : null;
+                  })()}
                 </li>
               ))}
             </ul>
