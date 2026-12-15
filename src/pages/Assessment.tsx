@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { keyToRating } from "../lib/keys";
 import { useNavigate } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ArrowLeft, ArrowRight, Check, Lock } from "lucide-react";
@@ -11,7 +12,7 @@ const LAST_STEP = SECTIONS.length + 1;
 
 function Rating({ qid, text, scale, value, onChange }: { qid: string; text: string; scale: Section["scale"]; value?: number; onChange: (v: number) => void }) {
   return (
-    <fieldset className="card p-4 sm:p-5">
+    <fieldset className="card p-4 sm:p-5" onKeyDown={(e) => { const n = keyToRating(e.key, e); if (n) { e.preventDefault(); onChange(n); } }}>
       <legend className="sr-only">{text}</legend>
       <p className="font-display text-[1.02rem] font-semibold leading-snug" aria-hidden="true">{text}</p>
       <div role="radiogroup" aria-label={text} className="mt-3.5 grid grid-cols-5 gap-1.5 sm:gap-2">
@@ -153,6 +154,7 @@ export default function Assessment() {
               <p className="eyebrow">Part {step} of {SECTIONS.length}</p>
               <h1 id="h" ref={heading} tabIndex={-1} className="mt-2 text-3xl font-extrabold outline-none sm:text-4xl">{section.title}</h1>
               <p className="mt-3 text-muted">{section.intro}</p>
+              <p className="mt-2 hidden text-xs text-muted md:block">Keyboard tip: tab to a statement and press 1 to 5 to answer it.</p>
               <div className="mt-7 grid gap-3.5">
                 {section.questions.map((q) => (
                   <Rating key={q.id} qid={q.id} text={q.text} scale={section.scale} value={session.answers[q.id]} onChange={(v) => answer(q.id, v)} />
