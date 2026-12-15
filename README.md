@@ -116,7 +116,7 @@ Smart-roots/
 ```bash
 npm install
 npm run dev          # http://localhost:3000 (set PORT to change it)
-npm test             # 90 tests (also run by GitHub Actions on every push)
+npm test             # 107 tests (also run by GitHub Actions on every push)
 npm run build        # production build + prerendered pages
 ```
 
@@ -128,6 +128,9 @@ npm run build        # production build + prerendered pages
 - **Similar careers and compare**: from the shortlist, see five careers with the closest profile, or compare two side by side.
 - **Result history**: the last five results are kept in the browser, with a note on whether your top field changed.
 - **Copy a summary**: a plain-text version of the result for a message or note.
+- **What to build**: each matched career shows up to three interests, subjects or work styles it leans on more than you do now.
+- **Keyboard answers**: focus a statement and press 1 to 5.
+- **Career search API**: `GET /api/careers?q=nurse&field=health&zone=4&limit=10` searches the 532 careers (no student data involved).
 - **Error boundary**: a crash shows a recovery screen instead of a blank page; answers stay saved.
 
 ### Environment variables (optional)
