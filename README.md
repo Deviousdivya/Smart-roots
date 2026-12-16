@@ -116,7 +116,7 @@ Smart-roots/
 ```bash
 npm install
 npm run dev          # http://localhost:3000 (set PORT to change it)
-npm test             # 107 tests (also run by GitHub Actions on every push)
+npm test             # 124 tests (also run by GitHub Actions on every push)
 npm run build        # production build + prerendered pages
 ```
 
@@ -131,6 +131,11 @@ npm run build        # production build + prerendered pages
 - **What to build**: each matched career shows up to three interests, subjects or work styles it leans on more than you do now.
 - **Keyboard answers**: focus a statement and press 1 to 5.
 - **Career search API**: `GET /api/careers?q=nurse&field=health&zone=4&limit=10` searches the 532 careers (no student data involved).
+- **Study plan**: each field's roadmap has a weekly plan (3, 5, 8 or 12 hours) that rotates through its subjects.
+- **Shortlist export**: copy the shortlist as text or download it as CSV.
+- **Retake reminder**: returning students are nudged after about six months.
+- **Fields API**: `GET /api/fields` and `/api/fields/:id` serve the stream, subjects, courses and exams for each field.
+- **Data validator**: `python ml/validate_data.py` checks the generated career table and model with no packages.
 - **Error boundary**: a crash shows a recovery screen instead of a blank page; answers stay saved.
 
 ### Environment variables (optional)
