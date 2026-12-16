@@ -7,6 +7,7 @@ import { TONE } from "../components/tones";
 import { FIELDS, FIELD_IDS, JOB_ZONE_LEVEL, type FieldId } from "../data/fields";
 import { searchCareers } from "../lib/careerSearch";
 import { compareCareers } from "../lib/compare";
+import { shortlistCsv, shortlistText } from "../lib/shortlistExport";
 import { similarCareers } from "../lib/similar";
 import { clearShortlist, loadShortlist, toggleShortlist } from "../lib/shortlist";
 import { loadCareers, type CareerRecord } from "../ml/runtime";
@@ -46,6 +47,15 @@ function Compare({ list }: { list: CareerRecord[] }) {
       )}
     </div>
   );
+}
+
+function saveFile(name: string, type: string, text: string) {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function StarButton({ career, saved, onToggle }: { career: CareerRecord; saved: boolean; onToggle: (code: string) => void }) {
@@ -156,6 +166,10 @@ export default function Careers() {
             ))}
           </ul>
           {savedCareers.length >= 2 && <Compare list={savedCareers} />}
+          <div className="mt-3 flex flex-wrap gap-3 text-sm font-semibold">
+            <button className="text-brand hover:underline" onClick={() => navigator.clipboard?.writeText(shortlistText(savedCareers)).catch(() => undefined)}>Copy as text</button>
+            <button className="text-brand hover:underline" onClick={() => saveFile("smartroots-shortlist.csv", "text/csv", shortlistCsv(savedCareers))}>Download CSV</button>
+          </div>
           <p className="mt-3 text-xs text-muted">Saved in this browser only.</p>
         </section>
       )}
