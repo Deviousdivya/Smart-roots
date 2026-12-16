@@ -10,6 +10,7 @@ import { FIELDS, JOB_ZONE_LEVEL, type FieldId } from "../data/fields";
 import { FEATURES } from "../data/features";
 import { analyze, featureRatings, type Analysis } from "../lib/analysis";
 import { growthAreas } from "../lib/growth";
+import { buildStudyPlan } from "../lib/studyPlan";
 import { loadCareers, type CareerRecord } from "../ml/runtime";
 import { BAND_LABEL, MentorUnavailable, askMentor, bandFor, builtInAdvice, buildMentorRequest, type AdviceSource, type MentorAdvice, type MentorFailure } from "../lib/mentor";
 import { buildExport, exportFileName, summaryText } from "../lib/exportResults";
@@ -45,6 +46,33 @@ function Skeleton() {
         <p className="mt-4 font-display text-xl font-bold">Reading your answers…</p>
         <p className="mt-1 text-muted">Comparing you with 532 real careers.</p>
       </div>
+    </div>
+  );
+}
+
+function StudyPlan({ subjects }: { subjects: string[] }) {
+  const [hours, setHours] = useState(5);
+  const plan = buildStudyPlan(subjects, hours, 5);
+  return (
+    <div className="no-print mt-7 border-t border-line pt-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h4 className="text-sm font-bold">A simple weekly study plan</h4>
+        <label className="text-sm font-semibold">
+          <span className="mr-2">Hours a week</span>
+          <select className="field !inline-block !w-auto !py-1.5" value={hours} onChange={(e) => setHours(Number(e.target.value))}>
+            {[3, 5, 8, 12].map((h) => <option key={h} value={h}>{h}</option>)}
+          </select>
+        </label>
+      </div>
+      <ul className="mt-3 grid gap-2 text-sm sm:grid-cols-2 lg:grid-cols-3" aria-live="polite">
+        {plan.map((d) => (
+          <li key={d.day} className="rounded-xl border border-line p-3">
+            <span className="font-semibold">{d.day}</span>
+            <ul className="mt-1 text-muted">{d.blocks.map((b, i) => <li key={i}>{b.subject}: {b.minutes} min</li>)}</ul>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-2 text-xs text-muted">A starting point, not a rule. Adjust it to your school timetable.</p>
     </div>
   );
 }
@@ -297,6 +325,7 @@ export default function Result() {
                 <div><h4 className="font-display text-sm font-bold uppercase tracking-wider text-brand">After school</h4><ul className="mt-2 space-y-2 text-sm leading-relaxed">{active.afterSchool.map((s) => <li key={s} className="flex gap-2"><GraduationCap size={16} className="mt-0.5 flex-none text-brand" aria-hidden="true" />{s}</li>)}</ul></div>
                 <div><h4 className="font-display text-sm font-bold uppercase tracking-wider text-brand">Entrance exams to know</h4><ul className="mt-2 space-y-2 text-sm leading-relaxed">{active.exams.map((s) => <li key={s} className="flex gap-2"><Compass size={16} className="mt-0.5 flex-none text-brand" aria-hidden="true" />{s}</li>)}</ul></div>
               </div>
+              <StudyPlan subjects={active.subjects} />
               <div className="mt-7 border-t border-line pt-5"><h4 className="text-sm font-bold">Example careers</h4><div className="mt-2.5 flex flex-wrap gap-2">{active.examples.map((e) => <span key={e} className="chip">{e}</span>)}</div></div>
               <div className="mt-5 flex flex-wrap items-center gap-2 text-sm text-muted"><span className="font-semibold">Also look at:</span>{active.adjacent.map((a) => <button key={a} className="font-semibold text-brand underline-offset-4 hover:underline" onClick={() => setTab(a)}>{FIELDS[a].name}</button>)}</div>
               <p className="mt-5 flex items-start gap-2 rounded-xl bg-sun-soft p-3.5 text-xs leading-relaxed"><Info size={15} className="mt-0.5 flex-none text-sun" aria-hidden="true" />Courses, exams and rules change. Always confirm on the official website before you decide.</p>
