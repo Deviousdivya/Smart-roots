@@ -1,4 +1,6 @@
 import { Link } from "react-router-dom";
+import { loadHistory } from "../lib/history";
+import { retakeReminder } from "../lib/retake";
 import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from "motion/react";
 import { ArrowRight, BadgeCheck, ChevronDown, Clock, Compass, Cpu, Lock, Map, ShieldCheck, Sparkles, Target } from "lucide-react";
 import { CountUp } from "../components/CountUp";
@@ -126,9 +128,15 @@ export default function Home() {
   useSeo("/");
   const reduce = useReducedMotion();
   const words = ["Find", "out", "what", "you", "are", "great", "at,"];
+  const reminder = retakeReminder(loadHistory());
 
   return (
     <>
+      {reminder && (
+        <p className="no-print bg-brand-soft px-4 py-2.5 text-center text-sm font-semibold text-brand" role="status">
+          {reminder} <Link to="/assessment" className="underline underline-offset-4">Retake the quiz</Link>
+        </p>
+      )}
       <section className="relative overflow-hidden">
         <div className="aurora" aria-hidden="true" />
         <div className="container-page relative grid items-center gap-14 py-14 sm:py-20 lg:grid-cols-[1.05fr_0.95fr] lg:py-24">
