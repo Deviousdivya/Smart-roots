@@ -11,13 +11,21 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 22]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: ${{ matrix.node }}
           cache: npm
       - run: npm ci
+      - name: Validate the career data (Python, no packages)
+        run: |
+          python3 ml/validate_data.py
+          cd ml && python3 -m unittest test_validate_data
       - name: Type-check
         run: npm run lint
       - name: Unit tests
