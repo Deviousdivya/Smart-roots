@@ -69,3 +69,16 @@ test("a short or missing query returns an empty list, not an error", async () =>
   assert.deepEqual(await (await fetch(base + "/api/careers")).json(), { count: 0, careers: [] });
   assert.equal((await fetch(base + "/api/careers?q=a")).status, 200);
 });
+
+test("the fields endpoint lists all ten fields with their guidance", async () => {
+  const body = await (await fetch(base + "/api/fields")).json();
+  assert.equal(body.count, 10);
+  assert.ok(body.fields.every((f: { id: string; exams: string[]; subjects: string[] }) => f.id && f.exams.length && f.subjects.length));
+});
+
+test("one field can be fetched; unknown ids and prototype names are 404", async () => {
+  const ok = await fetch(base + "/api/fields/health");
+  assert.equal(ok.status, 200);
+  assert.equal((await ok.json()).id, "health");
+  for (const id of ["nope", "constructor", "__proto__"]) assert.equal((await fetch(base + "/api/fields/" + id)).status, 404);
+});

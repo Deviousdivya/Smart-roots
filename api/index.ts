@@ -249,6 +249,20 @@ app.get("/api/health", (_req, res) => {
   res.json({ ok: true, mentor: looksLikeGeminiKey(process.env.GEMINI_API_KEY) });
 });
 
+// Public, read-only guidance for the ten career fields: stream, subjects, courses and entrance exams for India.
+app.get("/api/fields", async (req, res) => {
+  const { FIELDS, FIELD_IDS } = await import("../src/data/fields");
+  res.setHeader("Cache-Control", "public, max-age=3600");
+  res.json({ count: FIELD_IDS.length, fields: FIELD_IDS.map((id) => FIELDS[id]) });
+});
+
+app.get("/api/fields/:id", async (req, res) => {
+  const { FIELDS, FIELD_IDS } = await import("../src/data/fields");
+  if (!(FIELD_IDS as readonly string[]).includes(req.params.id)) return res.status(404).json({ error: "Unknown field." });
+  res.setHeader("Cache-Control", "public, max-age=3600");
+  return res.json(FIELDS[req.params.id as (typeof FIELD_IDS)[number]]);
+});
+
 // Public, read-only career search over the same 532-career table the app uses (no student data involved).
 let careerTable: Promise<import("../src/ml/runtime").CareerRecord[]> | null = null;
 const loadTable = () => (careerTable ??= import("../src/ml/careers.json").then((m) => (m as unknown as { careers: import("../src/ml/runtime").CareerRecord[] }).careers));
