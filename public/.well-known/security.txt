@@ -1,0 +1,4 @@
+Contact: https://github.com/Deviousdivya/Smart-roots/security/advisories/new
+Preferred-Languages: en
+Canonical: https://smart-roots.vercel.app/.well-known/security.txt
+Expires: 2027-12-31T00:00:00.000Z
